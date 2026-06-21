@@ -4,8 +4,34 @@ GUÍA RÁPIDA DE ACTUALIZACIÓN DE PROYECTOS - VOEUX MEDIA
 
 ¡Hola! Esta guía está diseñada para que puedas actualizar, agregar o eliminar proyectos en tu portafolio web de manera rápida y sencilla.
 
-Toda la información de tus proyectos vive en un solo archivo: 
-👉 js/projectsData.js
+====================================================================
+FORMA RECOMENDADA: EL PANEL DE ADMINISTRACIÓN
+====================================================================
+Ya no necesitas editar código a mano. Entra a:
+👉 https://tudominio.com/admin/
+
+La primera vez que lo visites te va a pedir que configures una contraseña
+(eso pasa en /admin/setup.php, solo una vez). Después, entras siempre desde
+/admin/login.php con esa contraseña.
+
+Desde ahí puedes:
+- Editar el texto de cualquier proyecto (marca, cliente, año, descripción, etc.)
+- Subir o borrar fotos directamente (se genera su miniatura automáticamente)
+- Cambiar la foto de portada
+- Agregar/quitar/reordenar bloques de fotos y videos de Vimeo
+- Crear o eliminar proyectos completos
+
+Todo lo que cambies ahí se refleja en la página al instante.
+
+====================================================================
+FORMA AVANZADA (manual, por si el panel no está disponible)
+====================================================================
+Toda la información de tus proyectos vive en un solo archivo:
+👉 data/projects.json
+
+Es el mismo tipo de información que edita el panel, pero en formato JSON.
+Si lo editas a mano, ten mucho cuidado con las comillas y comas — un error
+de formato puede hacer que la página deje de cargar los proyectos.
 
 Para hacer cualquier cambio, solo necesitas abrir ese archivo en un editor de texto o código y seguir estos sencillos pasos:
 
@@ -83,4 +109,9 @@ Recuerda siempre subir tus fotos a la carpeta `imagenes/` de tu proyecto y escri
 --------------------------------------------------------------------
 ¡CONSEJO DE ORO! ⭐️
 --------------------------------------------------------------------
-Si después de hacer un cambio la página se ve en blanco o no carga, revisa que no te falte ninguna coma (`,`) entre los proyectos, entre las fotos, o que no hayas borrado alguna comilla (`'`) por error. ¡Las comillas y las comas son muy importantes!
+Si después de hacer un cambio la página se ve en blanco o no carga, revisa que no te falte ninguna coma (`,`) entre los proyectos, entre las fotos, o que no hayas borrado alguna comilla por error. ¡Las comillas y las comas son muy importantes!
+
+NOTA: si editas data/projects.json a mano (en vez de usar el panel), recuerda
+que JSON usa comillas DOBLES (") en todo, no comillas simples ('), no permite
+comentarios, y no debe quedar una coma después del último elemento de una
+lista o bloque. Si tienes duda, mejor usa el panel: /admin/

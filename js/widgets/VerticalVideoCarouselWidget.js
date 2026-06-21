@@ -185,7 +185,10 @@ class FocalArcCarousel {
             }
 
             // --- WAKE-UP LOGIC (Lazy Loading) ---
-            if (absDistance <= 3) {
+            // Solo el centro y su vecino inmediato reproducen video real;
+            // el resto se queda en el preview estático (vumbnail.com) hasta
+            // que se acerquen. Antes despertaba hasta 7 iframes a la vez.
+            if (absDistance <= 1) {
                 const iframe = card.querySelector('iframe');
                 if (iframe && iframe.hasAttribute('data-src')) {
                     iframe.setAttribute('src', iframe.getAttribute('data-src'));

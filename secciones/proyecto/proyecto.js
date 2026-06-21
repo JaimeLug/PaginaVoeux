@@ -56,19 +56,23 @@ window.addEventListener('section-loaded', async (e) => {
         vimeoHeroContainer.style.display = 'block';
         vimeoHeroIframe.src = `https://player.vimeo.com/video/${project.heroVimeoId}?background=1&autoplay=1&muted=1`;
     } else if (project.mediaSlug) {
-        // Intenta cargar portada.jpg o portada.png
+        // Intenta el hero pre-comprimido (1600px) primero; si no existe, cae al
+        // original a tamaño completo y por último al .png.
         vimeoHeroContainer.style.display = 'none';
         heroImg.style.display = 'block';
         heroImg.alt = `Portada del proyecto ${project.title}`;
-        heroImg.src = `imagenes/${project.mediaSlug}/portada.jpg`;
+        heroImg.src = `imagenes/${project.mediaSlug}/thumbs/portada-hero.jpg`;
         if (project.coverPositionY) {
             heroImg.style.objectPosition = `50% ${project.coverPositionY}`;
         } else {
             heroImg.style.objectPosition = '50% 50%'; // Reset to default
         }
         heroImg.onerror = () => {
-            heroImg.src = `imagenes/${project.mediaSlug}/portada.png`;
-            heroImg.onerror = null; // si tampoco existe .png, deja el placeholder implícito
+            heroImg.src = `imagenes/${project.mediaSlug}/portada.jpg`;
+            heroImg.onerror = () => {
+                heroImg.src = `imagenes/${project.mediaSlug}/portada.png`;
+                heroImg.onerror = null; // si tampoco existe .png, deja el placeholder implícito
+            };
         };
     } else {
         vimeoHeroContainer.style.display = 'none';

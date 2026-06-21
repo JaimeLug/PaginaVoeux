@@ -24,8 +24,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadComponent('footer-container', 'componentes/footer/footer.html', 'componentes/footer/footer.css');
     await loadComponent('menu-container', 'componentes/menu/menu.html', 'componentes/menu/menu.css', 'componentes/menu/menu.js');
 
-    // Load global project data
-    await loadJS('js/projectsData.js');
+    // Load global project data (JSON, editable from the admin panel — see admin/)
+    window.PROJECTS_DATA = await fetch('data/projects.json', { cache: 'no-store' }).then(r => r.json());
 
     // Remove preload class to enable transitions after initial DOM and components load
     // The preload class will be removed when the preloader hides

@@ -94,6 +94,16 @@
             }, 400);
         }
 
+        function attachPlayerHandlers(player, idx) {
+            player.on('ended', () => {
+                if (containerElements[idx].classList.contains('active')) {
+                    // En el código original iteraba hacia atrás, mantenemos la lógica:
+                    const nextIdx = (activeIndex - 1 + projects.length) % projects.length;
+                    selectProject(nextIdx);
+                }
+            });
+        }
+
         function initNav() {
             navContainer.innerHTML = '';
             projects.forEach((proj, index) => {
@@ -120,24 +130,21 @@
             });
 
             // Load initial poster and video
+            // Nota: iframeElements[0] ya trae su src con autoplay en el HTML (es la
+            // marca visible al cargar). iframeElements[1] llega vacío a propósito:
+            // Vimeo fuerza autoplay siempre que background:true esté presente, así
+            // que la única forma real de no gastar ancho de banda en el segundo
+            // video es no crear su reproductor hasta que el usuario lo seleccione
+            // (ver attachPlayerHandlers/selectProject).
             const initialProj = projects[activeIndex];
             posterElements[0].src = initialProj.heroPoster;
-            iframeElements[0].src = `https://player.vimeo.com/video/${initialProj.vimeoId}?background=1&autoplay=1&muted=1`;
             containerElements[0].classList.add('active');
 
             if (typeof Vimeo !== 'undefined') {
-                vimeoPlayers = iframeElements.map(iframe => new Vimeo.Player(iframe));
-                playerCurrentIds = [projects[0].vimeoId, projects[1].vimeoId]; // initial IDs in HTML
+                vimeoPlayers = [new Vimeo.Player(iframeElements[0])];
+                playerCurrentIds = [projects[0].vimeoId]; // slot 1 ya tiene video; slot 2 se crea al demandarse
 
-                vimeoPlayers.forEach((player, idx) => {
-                    player.on('ended', () => {
-                        if (containerElements[idx].classList.contains('active')) {
-                            // En el código original iteraba hacia atrás, mantenemos la lógica:
-                            const nextIdx = (activeIndex - 1 + projects.length) % projects.length;
-                            selectProject(nextIdx);
-                        }
-                    });
-                });
+                attachPlayerHandlers(vimeoPlayers[0], 0);
 
                 vimeoPlayers[0].on('play', () => {
                     posterElements[0].style.opacity = '0';
@@ -204,7 +211,25 @@
             nextIframe.className = nextProject.isVertical ? 'video-vertical' : 'video-horizontal';
 
             // Escuchar el inicio de reproducción y cargar el vídeo a través de la API
-            if (typeof Vimeo !== 'undefined' && vimeoPlayers[nextIndex]) {
+            if (typeof Vimeo !== 'undefined' && !vimeoPlayers[nextIndex]) {
+                // Primera vez que se usa este slot: recién aquí creamos el reproductor
+                // (con autoplay, porque ya se va a mostrar), evitando el gasto de
+                // ancho de banda de tenerlo cargando en segundo plano desde el inicio.
+                vimeoPlayers[nextIndex] = new Vimeo.Player(nextIframe, {
+                    id: nextProject.vimeoId,
+                    background: true,
+                    muted: true,
+                    autoplay: true
+                });
+                playerCurrentIds[nextIndex] = nextProject.vimeoId;
+                attachPlayerHandlers(vimeoPlayers[nextIndex], nextIndex);
+                vimeoPlayers[nextIndex].on('play', () => {
+                    if (myToken !== currentVideoToken) return;
+                    nextPoster.style.opacity = '0';
+                    nextPoster.style.pointerEvents = 'none';
+                    bgVideoIndex = nextIndex;
+                });
+            } else if (typeof Vimeo !== 'undefined' && vimeoPlayers[nextIndex]) {
                 const nextPlayer = vimeoPlayers[nextIndex];
 
                 let playFallbackTimeout = setTimeout(() => {
