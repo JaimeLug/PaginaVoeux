@@ -22,7 +22,10 @@ $token = csrf_token();
     <main class="admin-main">
         <div class="admin-toolbar">
             <h2>Proyectos (<?php echo count($projects); ?>)</h2>
-            <a href="edit.php?new=1" class="btn-primary">+ Nuevo proyecto</a>
+            <div style="display:flex; gap:0.6rem;">
+                <a href="hero.php" class="btn-secondary">Marcas del hero de inicio</a>
+                <a href="edit.php?new=1" class="btn-primary">+ Nuevo proyecto</a>
+            </div>
         </div>
 
         <div class="project-list">

@@ -20,6 +20,13 @@ Desde ahí puedes:
 - Cambiar la foto de portada
 - Agregar/quitar/reordenar bloques de fotos y videos de Vimeo
 - Crear o eliminar proyectos completos
+- Cambiar las 4 marcas que rotan en la portada principal (el video grande de
+  arriba con el menú de marcas abajo) — botón "Marcas del hero de inicio" en
+  el panel. Ahí puedes cambiar el texto, el video, la imagen, el logo y el
+  enlace de "Ver proyecto" de cada una, agregar una marca nueva (por ejemplo
+  si quieres mostrar una rama distinta como Hotelería, Aviación o
+  Automotriz) o quitar alguna — no tiene que estar en el portafolio para
+  poder mostrarse ahí.
 
 Todo lo que cambies ahí se refleja en la página al instante.
 

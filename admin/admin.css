@@ -152,6 +152,15 @@ input[type=text], input[type=number], input[type=password], textarea {
 .vimeo-id-field label, .video-list-field label { flex: 1; min-width: 200px; }
 .upload-status { color: var(--text-dim); font-size: 0.8rem; }
 
+/* ── Editor del hero de inicio ───────────────────────────────────── */
+.hero-entry {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1rem; margin-bottom: 1rem;
+}
+.hero-entry__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8rem; }
+.hero-images { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.hero-image-field { flex: 1; min-width: 200px; }
+
 @media (max-width: 640px) {
     .field-grid { grid-template-columns: 1fr; }
     .admin-main { padding: 1.2rem; }
