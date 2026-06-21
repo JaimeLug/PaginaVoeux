@@ -15,6 +15,8 @@ const path = require('path');
 const IMAGENES_ROOT = path.join(__dirname, '..', 'imagenes');
 const THUMB_WIDTH = 800;          // px — good balance for a 3-col grid
 const THUMB_QUALITY = 78;           // JPEG quality (0-100)
+const HERO_WIDTH = 1600;          // px — full-bleed project-detail hero, still way under the originals
+const HERO_QUALITY = 80;
 const IMG_EXTS = /\.(jpg|jpeg|png|webp|gif)$/i;
 
 async function processFolder(slugDir) {
@@ -27,24 +29,45 @@ async function processFolder(slugDir) {
         const src = path.join(slugDir, file);
         const dest = path.join(thumbDir, file.replace(/\.[^.]+$/, '.jpg'));
 
+        const srcMtime = fs.statSync(src).mtimeMs;
+
         // Skip if thumb already up-to-date
-        if (fs.existsSync(dest)) {
-            const srcMtime = fs.statSync(src).mtimeMs;
-            const destMtime = fs.statSync(dest).mtimeMs;
-            if (destMtime >= srcMtime) {
-                console.log(`  ↷ skip  ${file}`);
-                continue;
+        const thumbUpToDate = fs.existsSync(dest) && fs.statSync(dest).mtimeMs >= srcMtime;
+        if (thumbUpToDate) {
+            console.log(`  ↷ skip  ${file}`);
+        } else {
+            try {
+                await sharp(src)
+                    .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
+                    .jpeg({ quality: THUMB_QUALITY, progressive: true })
+                    .toFile(dest);
+                console.log(`  ✓ ${file}  →  thumbs/${path.basename(dest)}`);
+            } catch (err) {
+                console.error(`  ✗ ${file}: ${err.message}`);
             }
         }
 
-        try {
-            await sharp(src)
-                .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
-                .jpeg({ quality: THUMB_QUALITY, progressive: true })
-                .toFile(dest);
-            console.log(`  ✓ ${file}  →  thumbs/${path.basename(dest)}`);
-        } catch (err) {
-            console.error(`  ✗ ${file}: ${err.message}`);
+        // La portada también alimenta el hero a pantalla completa de la página de
+        // detalle del proyecto (secciones/proyecto/proyecto.js), que necesita más
+        // resolución que el thumbnail de 800px del grid para no verse borroso.
+        // Esto se evalúa independientemente del thumb normal de arriba (antes un
+        // `continue` compartido hacía que nunca se generara si el thumb ya existía).
+        if (/^portada\.[a-z]+$/i.test(file)) {
+            const heroDest = path.join(thumbDir, 'portada-hero.jpg');
+            const heroUpToDate = fs.existsSync(heroDest) && fs.statSync(heroDest).mtimeMs >= srcMtime;
+            if (heroUpToDate) {
+                console.log(`  ↷ skip  ${file} (hero)`);
+            } else {
+                try {
+                    await sharp(src)
+                        .resize({ width: HERO_WIDTH, withoutEnlargement: true })
+                        .jpeg({ quality: HERO_QUALITY, progressive: true })
+                        .toFile(heroDest);
+                    console.log(`  ✓ ${file}  →  thumbs/portada-hero.jpg`);
+                } catch (err) {
+                    console.error(`  ✗ ${file} (hero): ${err.message}`);
+                }
+            }
         }
     }
 }

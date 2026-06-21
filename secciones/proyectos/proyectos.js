@@ -45,23 +45,16 @@ window.addEventListener('section-loaded', (e) => {
         const img = card.querySelector('.project-img');
         if (!img || !slug) return;
 
-        // Si es una tarjeta de 2 columnas, cargar directamente la imagen de alta calidad
-        if (card.classList.contains('span-2-cols')) {
+        // Siempre intentar el thumbnail primero (incluyendo tarjetas de 2 columnas:
+        // antes cargaban el portada.jpg full-res directo, algunas de hasta 54MB).
+        // Si no existe el thumb, cae a la imagen original.
+        img.src = `imagenes/${slug}/thumbs/portada.jpg`;
+        img.onerror = () => {
             img.src = `imagenes/${slug}/portada.jpg`;
             img.onerror = () => {
                 img.src = `imagenes/${slug}/portada.png`;
                 img.onerror = null;
             };
-        } else {
-            // Try thumbnail first (fast) para tarjetas normales, fallback a full portada
-            img.src = `imagenes/${slug}/thumbs/portada.jpg`;
-            img.onerror = () => {
-                img.src = `imagenes/${slug}/portada.jpg`;
-                img.onerror = () => {
-                    img.src = `imagenes/${slug}/portada.png`;
-                    img.onerror = null;
-                };
-            };
-        }
+        };
     });
 });

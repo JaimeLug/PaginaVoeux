@@ -1,0 +1,238 @@
+<?php
+/**
+ * Funciones compartidas del panel administrativo de Voeux Media.
+ */
+
+define('ADMIN_ROOT', dirname(__DIR__));
+define('SITE_ROOT', dirname(ADMIN_ROOT));
+define('PROJECTS_JSON_PATH', SITE_ROOT . '/data/projects.json');
+define('IMAGENES_PATH', SITE_ROOT . '/imagenes');
+define('THUMB_WIDTH', 800);
+define('THUMB_QUALITY', 78);
+define('HERO_WIDTH', 1600);
+define('HERO_QUALITY', 80);
+define('MAX_UPLOAD_BYTES', 25 * 1024 * 1024); // 25MB por archivo subido
+
+function load_projects(): array
+{
+    if (!file_exists(PROJECTS_JSON_PATH)) {
+        return [];
+    }
+    $raw = file_get_contents(PROJECTS_JSON_PATH);
+    $data = json_decode($raw, true);
+    return is_array($data) ? $data : [];
+}
+
+function save_projects(array $projects): bool
+{
+    $json = json_encode($projects, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($json === false) {
+        return false;
+    }
+    // Escritura atómica simple: escribir a un temporal y renombrar.
+    $tmpPath = PROJECTS_JSON_PATH . '.tmp';
+    if (file_put_contents($tmpPath, $json) === false) {
+        return false;
+    }
+    return rename($tmpPath, PROJECTS_JSON_PATH);
+}
+
+function slugify(string $text): string
+{
+    $text = trim($text);
+    // Transliterar acentos comunes en español
+    $map = [
+        'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ñ' => 'n',
+        'Á' => 'a', 'É' => 'e', 'Í' => 'i', 'Ó' => 'o', 'Ú' => 'u', 'Ñ' => 'n', 'ü' => 'u', 'Ü' => 'u'
+    ];
+    $text = strtr($text, $map);
+    $text = mb_strtolower($text, 'UTF-8');
+    $text = preg_replace('/[^a-z0-9]+/', '-', $text);
+    $text = trim($text, '-');
+    return $text === '' ? 'proyecto-' . substr(md5((string) microtime(true)), 0, 6) : $text;
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_check(): bool
+{
+    $sent = $_POST['csrf_token'] ?? '';
+    return !empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $sent);
+}
+
+function json_response(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+/**
+ * Guarda un archivo subido en imagenes/<slug>/ con nombre seguro y genera su
+ * thumbnail (800px de ancho, JPEG 78%) en imagenes/<slug>/thumbs/, igual que
+ * scripts/generate-thumbs.js para que ambos caminos sean consistentes.
+ *
+ * @return array{path:string,thumb:string}|array{error:string}
+ */
+function handle_image_upload(array $file, string $slug, ?string $forcedName = null): array
+{
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return ['error' => 'Error al subir el archivo (código ' . ($file['error'] ?? '?') . ').'];
+    }
+    if ($file['size'] > MAX_UPLOAD_BYTES) {
+        return ['error' => 'El archivo supera el límite de ' . (MAX_UPLOAD_BYTES / 1024 / 1024) . 'MB.'];
+    }
+
+    $allowedMime = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = finfo_file($finfo, $file['tmp_name']);
+    finfo_close($finfo);
+
+    if (!isset($allowedMime[$mime])) {
+        return ['error' => 'Tipo de archivo no permitido. Usa JPG, PNG o WEBP.'];
+    }
+
+    $slug = preg_replace('/[^a-zA-Z0-9_\-]/', '', $slug);
+    if ($slug === '') {
+        return ['error' => 'Carpeta de proyecto inválida.'];
+    }
+
+    $targetDir = IMAGENES_PATH . '/' . $slug;
+    $thumbDir = $targetDir . '/thumbs';
+    if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true)) {
+        return ['error' => 'No se pudo crear la carpeta del proyecto.'];
+    }
+    if (!is_dir($thumbDir) && !mkdir($thumbDir, 0755, true)) {
+        return ['error' => 'No se pudo crear la carpeta de thumbnails.'];
+    }
+
+    $ext = $allowedMime[$mime];
+
+    if ($forcedName !== null) {
+        // Caso portada/logo: nombre fijo, se sobreescribe a propósito (y su thumb).
+        $baseName = preg_replace('/[^a-zA-Z0-9_\-]/', '', $forcedName);
+        $fileName = $baseName . '.' . $ext;
+        foreach (['jpg', 'jpeg', 'png', 'webp'] as $otherExt) {
+            if ($otherExt !== $ext) {
+                @unlink($targetDir . '/' . $baseName . '.' . $otherExt);
+            }
+        }
+    } else {
+        // Nombre de archivo seguro: quitamos acentos/espacios y evitamos colisiones.
+        $originalName = pathinfo($file['name'], PATHINFO_FILENAME);
+        $baseName = slugify($originalName);
+        $fileName = $baseName . '.' . $ext;
+        $counter = 1;
+        while (file_exists($targetDir . '/' . $fileName)) {
+            $fileName = $baseName . '-' . $counter . '.' . $ext;
+            $counter++;
+        }
+    }
+
+    $destPath = $targetDir . '/' . $fileName;
+    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+        return ['error' => 'No se pudo guardar el archivo en el servidor.'];
+    }
+
+    $thumbFileName = preg_replace('/\.[^.]+$/', '.jpg', $fileName);
+    $thumbPath = $thumbDir . '/' . $thumbFileName;
+    $thumbOk = generate_thumbnail($destPath, $thumbPath, $mime, THUMB_WIDTH, THUMB_QUALITY);
+
+    // La portada también alimenta el hero de la página de detalle del proyecto
+    // (secciones/proyecto/proyecto.js espera thumbs/portada-hero.jpg), que necesita
+    // más resolución que el thumbnail de 800px del grid.
+    if ($forcedName === 'portada') {
+        generate_thumbnail($destPath, $thumbDir . '/portada-hero.jpg', $mime, HERO_WIDTH, HERO_QUALITY);
+    }
+
+    return [
+        'path' => "imagenes/{$slug}/{$fileName}",
+        'thumb' => $thumbOk ? "imagenes/{$slug}/thumbs/{$thumbFileName}" : null,
+    ];
+}
+
+function generate_thumbnail(string $srcPath, string $destPath, string $mime, int $width = THUMB_WIDTH, int $quality = THUMB_QUALITY): bool
+{
+    if (!extension_loaded('gd')) {
+        return false;
+    }
+
+    $src = match ($mime) {
+        'image/jpeg' => @imagecreatefromjpeg($srcPath),
+        'image/png' => @imagecreatefrompng($srcPath),
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false,
+        default => false,
+    };
+
+    if (!$src) {
+        return false;
+    }
+
+    $srcWidth = imagesx($src);
+    $srcHeight = imagesy($src);
+
+    if ($srcWidth <= $width) {
+        // La imagen ya es más chica que el tamaño objetivo: solo copiar tal cual a JPEG.
+        $thumb = $src;
+    } else {
+        $ratio = $width / $srcWidth;
+        $destWidth = $width;
+        $destHeight = (int) round($srcHeight * $ratio);
+
+        $thumb = imagecreatetruecolor($destWidth, $destHeight);
+        // Fondo blanco por si la fuente tiene transparencia (PNG) y se exporta a JPEG.
+        $white = imagecolorallocate($thumb, 255, 255, 255);
+        imagefill($thumb, 0, 0, $white);
+        imagecopyresampled($thumb, $src, 0, 0, 0, 0, $destWidth, $destHeight, $srcWidth, $srcHeight);
+    }
+
+    $ok = imagejpeg($thumb, $destPath, $quality);
+
+    if ($thumb !== $src) {
+        imagedestroy($thumb);
+    }
+    imagedestroy($src);
+
+    return $ok;
+}
+
+/**
+ * Borra un archivo de imagen del proyecto (original + su thumbnail si existe).
+ * Solo permite borrar dentro de imagenes/ para evitar path traversal.
+ */
+function delete_project_image(string $relativePath): bool
+{
+    $relativePath = ltrim($relativePath, '/');
+    if (!str_starts_with($relativePath, 'imagenes/') || str_contains($relativePath, '..')) {
+        return false;
+    }
+
+    $fullPath = SITE_ROOT . '/' . $relativePath;
+    $deletedAny = false;
+
+    if (is_file($fullPath)) {
+        $deletedAny = unlink($fullPath) || $deletedAny;
+    }
+
+    // Intentar borrar también el thumbnail correspondiente, si existe.
+    $dir = dirname($fullPath);
+    $base = pathinfo($fullPath, PATHINFO_FILENAME);
+    $thumbPath = $dir . '/thumbs/' . $base . '.jpg';
+    if (is_file($thumbPath)) {
+        unlink($thumbPath);
+    }
+
+    return $deletedAny;
+}
