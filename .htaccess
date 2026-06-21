@@ -1,0 +1,5 @@
+# Evita que env.php (con la contraseña SMTP) se descargue como texto plano
+# si el hosting alguna vez deja de procesar PHP correctamente en esta ruta.
+<Files "env.php">
+    Require all denied
+</Files>

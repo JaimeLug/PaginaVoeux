@@ -1,50 +1,32 @@
 (function () {
-    const projects = [
-        {
-            brand: "Xcaret Xtar",
-            campaign: "XTAR AWARDS",
-            vimeoId: "1170429174",
-            heroPoster: "imagenes/xcaret_xtar/poster.png",
-            brandLogo: "imagenes/Logo_Xcaret_Xtar.png",
-            link: "#proyecto?id=xcaret-xtar",
-            isVertical: false
-        },
-        {
-            brand: "Xcaret",
-            campaign: "XCARET LEALTAD",
-            vimeoId: "1170429044",
-            heroPoster: "imagenes/xcaret_lealtad/poster.png",
-            brandLogo: "imagenes/Logo_Xcaret.png",
-            link: "#proyecto?id=xcaret-lealtad",
-            isVertical: false
-        },
-        {
-            brand: "Xaak",
-            campaign: "REAPERTURA",
-            vimeoId: "1170836491",
-            heroPoster: "imagenes/xaak/poster.png",
-            brandLogo: "imagenes/Logo__Xaak.png",
-            link: "#proyecto?id=xaak",
-            isVertical: true
-        },
-        {
-            brand: "Power and Flow",
-            campaign: "POWER AND FLOW",
-            vimeoId: "1170428872",
-            heroPoster: "imagenes/power_mas_flow/poster.png",
-            brandLogo: "imagenes/Logo__Power.png",
-            link: "#proyecto?id=power-mas-flow",
-            isVertical: true
-        }
-    ];
+    // Las marcas/videos del hero de inicio viven en data/home_hero.json
+    // (editable desde admin/hero.php) en vez de un arreglo fijo aquí, para que
+    // se puedan cambiar de proyecto/marca sin tocar código.
+    let projects = [];
 
     let activeIndex = 0;
     let bgVideoIndex = 0;
     let currentVideoToken = 0;
     let sequenceTimeoutId = null;
+    let initToken = 0;
 
     // Use a listener to initialize when section is loaded dynamically
-    function init() {
+    async function init() {
+        const myInitToken = ++initToken;
+
+        try {
+            projects = await fetch('data/home_hero.json', { cache: 'no-store' }).then(r => r.json());
+        } catch (err) {
+            console.error('[inicio.js] No se pudo cargar data/home_hero.json:', err);
+            return;
+        }
+
+        // Si el usuario navegó fuera de "inicio" mientras se cargaba el JSON, abortar.
+        if (myInitToken !== initToken || !projects || projects.length === 0) return;
+
+        activeIndex = 0;
+        bgVideoIndex = 0;
+
         const navContainer = document.getElementById("project-nav");
         const containerElements = [
             document.getElementById("vimeo-container-1"),
@@ -142,7 +124,7 @@
 
             if (typeof Vimeo !== 'undefined') {
                 vimeoPlayers = [new Vimeo.Player(iframeElements[0])];
-                playerCurrentIds = [projects[0].vimeoId]; // slot 1 ya tiene video; slot 2 se crea al demandarse
+                playerCurrentIds = [projects[0].vimeoId];
 
                 attachPlayerHandlers(vimeoPlayers[0], 0);
 
@@ -150,6 +132,16 @@
                     posterElements[0].style.opacity = '0';
                     posterElements[0].style.pointerEvents = 'none';
                 });
+
+                // El iframe 1 trae un video fijo en el HTML (para que arranque sin
+                // esperar a este fetch). Si desde el panel admin se cambió el ID de
+                // Vimeo de la primera marca del hero, ese HTML quedó desactualizado
+                // — lo corregimos aquí comparando contra lo que ya viene cargado.
+                vimeoPlayers[0].getVideoId().then((loadedId) => {
+                    if (String(loadedId) !== String(projects[0].vimeoId)) {
+                        vimeoPlayers[0].loadVideo(projects[0].vimeoId).catch(() => {});
+                    }
+                }).catch(() => {});
             }
 
             // Set initial content for dynamic brand

@@ -16,6 +16,19 @@ function rafLenis(time) {
 requestAnimationFrame(rafLenis);
 
 // =========================================
+// CACHE-BUSTING DE ASSETS DINÁMICOS
+// =========================================
+// Sube este valor cada vez que subas cambios a secciones/*, js/widgets/* o
+// componentes/* al servidor — si no, los visitantes pueden quedarse viendo una
+// copia vieja cacheada por el navegador/hosting hasta que expire su caché.
+const ASSET_VERSION = '20260621d';
+
+function withVersion(path) {
+    if (!path || path.includes('?')) return path;
+    return `${path}?v=${ASSET_VERSION}`;
+}
+
+// =========================================
 // INICIALIZACIÓN DE LA APLICACIÓN (SPA)
 // =========================================
 document.addEventListener("DOMContentLoaded", async () => {
@@ -58,8 +71,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (configBtn) {
             configBtn.addEventListener('click', () => {
-                // Placeholder for future configuration modal
-                console.log('Open cookie configuration');
+                // El sitio solo usa cookies técnicas/funcionales (sin categorías que
+                // activar o desactivar por separado), así que "configurar" lleva a la
+                // explicación de qué cookies se usan en vez de abrir un modal vacío.
+                window.location.hash = '#/privacidad';
             });
         }
     }
@@ -77,7 +92,7 @@ async function loadComponent(containerId, htmlPath, cssPath, jsPath) {
 
     try {
         // Fetch and inject HTML
-        const response = await fetch(htmlPath);
+        const response = await fetch(withVersion(htmlPath));
         if (response.ok) {
             const html = await response.text();
             container.innerHTML = html;
@@ -104,7 +119,7 @@ function loadCSS(href) {
 
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = href;
+    link.href = withVersion(href);
     document.head.appendChild(link);
 
     loadedAssets.css.add(href);
@@ -119,7 +134,7 @@ function loadJS(src) {
         }
 
         const script = document.createElement('script');
-        script.src = src;
+        script.src = withVersion(src);
         script.onload = () => {
             loadedAssets.js.add(src);
             resolve();
@@ -127,6 +142,25 @@ function loadJS(src) {
         script.onerror = reject;
         document.body.appendChild(script);
     });
+}
+
+// Títulos de pestaña por sección — el SPA no recarga la página, así que sin
+// esto el <title> se queda fijo en "Voeux Media" sin importar a dónde navegues.
+const SECTION_TITLES = {
+    inicio: 'Voeux Media — Fotografía y Video',
+    proyectos: 'Portafolio — Voeux Media',
+    filosofia: 'Filosofía — Voeux Media',
+    contacto: 'Contacto — Voeux Media',
+    privacidad: 'Aviso de Privacidad — Voeux Media',
+    terminos: 'Términos y Condiciones — Voeux Media'
+};
+
+function updatePageTitle(sectionName, projectId) {
+    if (sectionName === 'proyecto' && projectId && window.PROJECTS_DATA && window.PROJECTS_DATA[projectId]) {
+        document.title = `${window.PROJECTS_DATA[projectId].title} — Voeux Media`;
+    } else {
+        document.title = SECTION_TITLES[sectionName] || 'Voeux Media';
+    }
 }
 
 // Router map
@@ -195,6 +229,8 @@ async function router() {
         const params = new URLSearchParams(queryString);
         const projectId = params.get('id') || null;
 
+        updatePageTitle(sectionName, projectId);
+
         window.dispatchEvent(new CustomEvent('section-loaded', {
             detail: { section: sectionName, projectId }
         }));
@@ -211,15 +247,24 @@ function extractVimeoId(input) {
 }
 
 // --- Global Security Module ---
-// 1. Bloquear el menú contextual (Clic derecho)
+// Campos de formulario quedan exentos de los bloqueos de abajo (clic derecho
+// para pegar, Ctrl+S como atajo de edición, etc.) — el bloqueo es para
+// dificultar la descarga de fotos/videos, no para estorbar a quien llena el
+// formulario de contacto.
+function isFormField(target) {
+    return target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+}
+
+// 1. Bloquear el menú contextual (Clic derecho), salvo en campos de formulario
 document.addEventListener('contextmenu', function (e) {
+    if (isFormField(e.target)) return;
     e.preventDefault();
 });
 
 // 2. Bloquear atajos de teclado comunes para guardar o inspeccionar
 document.addEventListener('keydown', function (e) {
-    // Bloquear Ctrl+S (Guardar página) o Cmd+S en Mac
-    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+    // Bloquear Ctrl+S (Guardar página) o Cmd+S en Mac, salvo en campos de formulario
+    if ((e.ctrlKey || e.metaKey) && e.key === 's' && !isFormField(e.target)) {
         e.preventDefault();
     }
     // Bloquear Ctrl+P (Imprimir página) o Cmd+P

@@ -1,0 +1,42 @@
+[
+    {
+        "slug": "xcaret-xtar",
+        "brand": "Xcaret Xtar",
+        "campaign": "XTAR AWARDS",
+        "vimeoId": "1170429174",
+        "heroPoster": "imagenes/xcaret_xtar/poster.png",
+        "brandLogo": "imagenes/Logo_Xcaret_Xtar.png",
+        "link": "#proyecto?id=xcaret-xtar",
+        "isVertical": false
+    },
+    {
+        "slug": "xcaret-lealtad",
+        "brand": "Xcaret",
+        "campaign": "XCARET LEALTAD",
+        "vimeoId": "1170429044",
+        "heroPoster": "imagenes/xcaret_lealtad/poster.png",
+        "brandLogo": "imagenes/Logo_Xcaret.png",
+        "link": "#proyecto?id=xcaret-lealtad",
+        "isVertical": false
+    },
+    {
+        "slug": "xaak",
+        "brand": "Xaak",
+        "campaign": "REAPERTURA",
+        "vimeoId": "1170836491",
+        "heroPoster": "imagenes/xaak/poster.png",
+        "brandLogo": "imagenes/Logo__Xaak.png",
+        "link": "#proyecto?id=xaak",
+        "isVertical": true
+    },
+    {
+        "slug": "power-mas-flow",
+        "brand": "Power and Flow",
+        "campaign": "POWER AND FLOW",
+        "vimeoId": "1170428872",
+        "heroPoster": "imagenes/power_mas_flow/poster.png",
+        "brandLogo": "imagenes/Logo__Power.png",
+        "link": "#proyecto?id=power-mas-flow",
+        "isVertical": true
+    }
+]

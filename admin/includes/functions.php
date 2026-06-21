@@ -6,6 +6,7 @@
 define('ADMIN_ROOT', dirname(__DIR__));
 define('SITE_ROOT', dirname(ADMIN_ROOT));
 define('PROJECTS_JSON_PATH', SITE_ROOT . '/data/projects.json');
+define('HOME_HERO_JSON_PATH', SITE_ROOT . '/data/home_hero.json');
 define('IMAGENES_PATH', SITE_ROOT . '/imagenes');
 define('THUMB_WIDTH', 800);
 define('THUMB_QUALITY', 78);
@@ -13,28 +14,50 @@ define('HERO_WIDTH', 1600);
 define('HERO_QUALITY', 80);
 define('MAX_UPLOAD_BYTES', 25 * 1024 * 1024); // 25MB por archivo subido
 
-function load_projects(): array
+function load_json_file(string $path, array $default = []): array
 {
-    if (!file_exists(PROJECTS_JSON_PATH)) {
-        return [];
+    if (!file_exists($path)) {
+        return $default;
     }
-    $raw = file_get_contents(PROJECTS_JSON_PATH);
+    $raw = file_get_contents($path);
     $data = json_decode($raw, true);
-    return is_array($data) ? $data : [];
+    return is_array($data) ? $data : $default;
 }
 
-function save_projects(array $projects): bool
+function save_json_file(string $path, array $data): bool
 {
-    $json = json_encode($projects, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($json === false) {
         return false;
     }
     // Escritura atómica simple: escribir a un temporal y renombrar.
-    $tmpPath = PROJECTS_JSON_PATH . '.tmp';
+    $tmpPath = $path . '.tmp';
     if (file_put_contents($tmpPath, $json) === false) {
         return false;
     }
-    return rename($tmpPath, PROJECTS_JSON_PATH);
+    return rename($tmpPath, $path);
+}
+
+function load_projects(): array
+{
+    return load_json_file(PROJECTS_JSON_PATH, []);
+}
+
+function save_projects(array $projects): bool
+{
+    return save_json_file(PROJECTS_JSON_PATH, $projects);
+}
+
+function load_home_hero(): array
+{
+    // Es un array de entradas (no un diccionario por id como projects.json),
+    // así que reindexamos a 0..n-1 por si quedó un "hueco" tras borrar una.
+    return array_values(load_json_file(HOME_HERO_JSON_PATH, []));
+}
+
+function save_home_hero(array $entries): bool
+{
+    return save_json_file(HOME_HERO_JSON_PATH, array_values($entries));
 }
 
 function slugify(string $text): string
@@ -206,6 +229,74 @@ function generate_thumbnail(string $srcPath, string $destPath, string $mime, int
     imagedestroy($src);
 
     return $ok;
+}
+
+/**
+ * Sube la imagen de un slot del hero de inicio (poster de fondo o logo de
+ * marca). Vive en imagenes/hero/<slug>/ — una carpeta independiente de los
+ * proyectos del portafolio, porque el hero puede mostrar marcas/ramas que ni
+ * siquiera tengan un proyecto en el portafolio (ej. una rama nueva).
+ *
+ * @return array{path:string}|array{error:string}
+ */
+function handle_hero_image_upload(array $file, string $slug, string $kind): array
+{
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return ['error' => 'Error al subir el archivo (código ' . ($file['error'] ?? '?') . ').'];
+    }
+    if ($file['size'] > MAX_UPLOAD_BYTES) {
+        return ['error' => 'El archivo supera el límite de ' . (MAX_UPLOAD_BYTES / 1024 / 1024) . 'MB.'];
+    }
+
+    $allowedMime = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = finfo_file($finfo, $file['tmp_name']);
+    finfo_close($finfo);
+
+    if (!isset($allowedMime[$mime])) {
+        return ['error' => 'Tipo de archivo no permitido. Usa JPG, PNG o WEBP.'];
+    }
+
+    $slug = preg_replace('/[^a-zA-Z0-9_\-]/', '', $slug);
+    if ($slug === '' || !in_array($kind, ['poster', 'logo'], true)) {
+        return ['error' => 'Datos inválidos.'];
+    }
+
+    $targetDir = IMAGENES_PATH . '/hero/' . $slug;
+    if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true)) {
+        return ['error' => 'No se pudo crear la carpeta del hero.'];
+    }
+
+    if ($kind === 'poster') {
+        // El poster es la imagen de fondo a pantalla completa antes de que cargue
+        // el video — siempre se guarda como JPEG comprimido, no necesita transparencia.
+        $destPath = $targetDir . '/poster.jpg';
+        $ok = generate_thumbnail($file['tmp_name'], $destPath, $mime, HERO_WIDTH, HERO_QUALITY);
+        if (!$ok) {
+            return ['error' => 'No se pudo procesar la imagen (¿está instalada la extensión GD?).'];
+        }
+        return ['path' => "imagenes/hero/{$slug}/poster.jpg"];
+    }
+
+    // El logo sí puede necesitar transparencia (PNG), así que se guarda tal cual,
+    // solo renombrado de forma segura y predecible.
+    $ext = $allowedMime[$mime];
+    foreach (['jpg', 'jpeg', 'png', 'webp'] as $otherExt) {
+        if ($otherExt !== $ext) {
+            @unlink($targetDir . '/logo.' . $otherExt);
+        }
+    }
+    $destPath = $targetDir . '/logo.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+        return ['error' => 'No se pudo guardar el archivo en el servidor.'];
+    }
+
+    return ['path' => "imagenes/hero/{$slug}/logo.{$ext}"];
 }
 
 /**
