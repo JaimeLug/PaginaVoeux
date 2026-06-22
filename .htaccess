@@ -3,3 +3,29 @@
 <Files "env.php">
     Require all denied
 </Files>
+
+# Cabeceras de seguridad básicas para todo el sitio público
+<IfModule mod_headers.c>
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ─────────────────────────────────────────────────────────────────────────
+# URLs limpias para el SPA (History API): /proyecto/xaak, /proyectos, etc.
+# en vez de #hash. Si la URL pedida NO corresponde a un archivo o carpeta
+# real (imágenes, css, js, data/*.json, admin/, procesar_correo.php...),
+# se reescribe a index.html para que el router de js/app.js la resuelva.
+# Las rutas que SÍ son archivos/carpetas reales (incluido todo /admin/)
+# se sirven normal, sin pasar por aquí.
+# ─────────────────────────────────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^ index.html [L]
+</IfModule>

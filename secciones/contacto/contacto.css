@@ -164,6 +164,18 @@
     margin-bottom: 40px;
 }
 
+/* Honeypot anti-spam: fuera de pantalla en vez de display:none, porque
+   algunos bots de formularios sí detectan y evitan los campos display:none. */
+.form-honeypot {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    left: -9999px;
+}
+
 /* ── Inputs y Textarea ───────────────────────── */
 .form-input {
     width: 100%;

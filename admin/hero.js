@@ -112,7 +112,7 @@
                         <input type="text" name="entries[${index}][vimeoId]" value="" placeholder="ej. 1170429174">
                     </label>
                     <label>Enlace de "Ver proyecto"
-                        <input type="text" name="entries[${index}][link]" value="" placeholder="#proyecto?id=mi-proyecto">
+                        <input type="text" name="entries[${index}][link]" value="" placeholder="/proyecto/mi-proyecto">
                     </label>
                     <label class="field-checkbox">
                         <input type="checkbox" name="entries[${index}][isVertical]" value="1">

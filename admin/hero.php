@@ -55,7 +55,7 @@ $token = csrf_token();
                             <input type="text" name="entries[<?php echo $i; ?>][vimeoId]" value="<?php echo htmlspecialchars($entry['vimeoId'] ?? ''); ?>" placeholder="ej. 1170429174">
                         </label>
                         <label>Enlace de "Ver proyecto"
-                            <input type="text" name="entries[<?php echo $i; ?>][link]" value="<?php echo htmlspecialchars($entry['link'] ?? ''); ?>" placeholder="#proyecto?id=mi-proyecto">
+                            <input type="text" name="entries[<?php echo $i; ?>][link]" value="<?php echo htmlspecialchars($entry['link'] ?? ''); ?>" placeholder="/proyecto/mi-proyecto">
                         </label>
                         <label class="field-checkbox">
                             <input type="checkbox" name="entries[<?php echo $i; ?>][isVertical]" value="1" <?php echo !empty($entry['isVertical']) ? 'checked' : ''; ?>>

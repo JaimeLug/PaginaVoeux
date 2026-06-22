@@ -127,11 +127,18 @@
         }, { once: true });
     }
 
-    // Esperar a que el router inyecte la sección
-    window.addEventListener('section-loaded', function handler(e) {
+    // Esperar a que el router inyecte la sección. El listener se queda
+    // permanente (sin auto-remover) porque loadJS solo ejecuta este script
+    // una vez por sesión de página (cache en loadedAssets) — si visitas
+    // /contacto una segunda vez, el script no se vuelve a cargar, así que
+    // un listener de una sola vez nunca volvería a llamar a initContacto()
+    // y el formulario quedaría sin su manejador de submit (envío nativo
+    // en vez de AJAX). El <form> se recrea desde cero en cada visita
+    // (innerHTML nuevo), así que volver a llamar initContacto() en cada
+    // visita es seguro, no duplica listeners en un mismo elemento.
+    window.addEventListener('section-loaded', function (e) {
         if (e.detail && e.detail.section === 'contacto') {
             initContacto();
-            window.removeEventListener('section-loaded', handler);
         }
     });
 

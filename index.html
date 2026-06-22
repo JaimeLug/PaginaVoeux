@@ -2,6 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <!-- CRÍTICO para las URLs limpias (/proyecto/<id>, etc.): sin esto, todas las
+         rutas relativas (css/, js/, imagenes/, secciones/...) se resuelven contra
+         el path actual del navegador en vez de la raíz del sitio, y cualquier ruta
+         con más de un segmento (ej. /proyecto/xaak) rompe TODO — hasta la carga de
+         app.js mismo. Ver js/app.js para el resto del router con History API. -->
+    <base href="/">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Voeux Media — Fotografía y Video</title>
     <meta name="description" content="Voeux Media — estudio de fotografía y video. Cobertura de eventos, contenido para redes y producción audiovisual para marcas en México.">
@@ -12,6 +18,8 @@
     <meta property="og:image" content="https://voeuxmedia.com/imagenes/LogoVoeux.png">
     <meta property="og:url" content="https://voeuxmedia.com/">
     <meta name="twitter:card" content="summary_large_image">
+    <!-- js/app.js actualiza este href en cada navegación (ver updateCanonicalLink) -->
+    <link rel="canonical" href="https://voeuxmedia.com/">
     <link rel="icon" type="image/png" href="imagenes/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,11 +65,11 @@
     <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
 
     <!-- Script Orquestador (Con Cache-Busting) -->
-    <script src="js/app.js?v=1.5"></script>
+    <script src="js/app.js?v=1.9"></script>
 
     <!-- Cookie Banner Global -->
     <div id="cookie-banner" class="cookie-banner" style="display: none;">
-        <span>Utilizamos cookies, incluyendo cookies de terceros, por razones funcionales y para análisis estadístico. Para más información, por favor <a href="#/privacidad">haz clic aquí</a>.</span>
+        <span>Utilizamos cookies, incluyendo cookies de terceros, por razones funcionales y para análisis estadístico. Para más información, por favor <a href="/privacidad">haz clic aquí</a>.</span>
         <div class="cookie-buttons">
             <button id="btn-config-cookies">CONFIGURACIÓN DE COOKIES</button>
             <button id="btn-accept-cookies">ACEPTAR COOKIES</button>

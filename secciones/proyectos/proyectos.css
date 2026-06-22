@@ -56,11 +56,14 @@
 }
 
 .project-card {
+    display: block;
     position: relative;
     aspect-ratio: 16/9;
     overflow: hidden;
     cursor: pointer;
     background-color: #111;
+    color: inherit;
+    text-decoration: none;
 }
 
 /* Borde de hover: pseudo-elemento encima de la imagen */

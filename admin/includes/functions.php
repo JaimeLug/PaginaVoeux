@@ -13,6 +13,9 @@ define('THUMB_QUALITY', 78);
 define('HERO_WIDTH', 1600);
 define('HERO_QUALITY', 80);
 define('MAX_UPLOAD_BYTES', 25 * 1024 * 1024); // 25MB por archivo subido
+define('LOGIN_ATTEMPTS_PATH', ADMIN_ROOT . '/login_attempts.json');
+define('LOGIN_MAX_ATTEMPTS', 5);
+define('LOGIN_LOCKOUT_SECONDS', 60);
 
 function load_json_file(string $path, array $default = []): array
 {
@@ -326,4 +329,106 @@ function delete_project_image(string $relativePath): bool
     }
 
     return $deletedAny;
+}
+
+/**
+ * IP del visitante, para el rate-limit de login. Nota: si en el futuro el
+ * sitio se pone detrás de un proxy/CDN (Cloudflare, etc.), REMOTE_ADDR
+ * dejaría de ser la IP real del visitante y habría que leer la cabecera
+ * que ese proxy agregue (ej. CF-Connecting-IP) en vez de esta.
+ */
+function get_client_ip(): string
+{
+    return $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+}
+
+/**
+ * Rate-limit de intentos de login, persistido en archivo (no en sesión) para
+ * que no se pueda burlar simplemente descartando la cookie de sesión entre
+ * intentos. Usa flock para evitar condiciones de carrera entre requests
+ * concurrentes del mismo o distintos visitantes.
+ *
+ * @return array{allowed:bool, retryAfterSeconds:int}
+ */
+function check_login_rate_limit(string $ip): array
+{
+    $data = read_login_attempts();
+    $entry = $data[$ip] ?? null;
+
+    if ($entry && $entry['lockedUntil'] > time()) {
+        return ['allowed' => false, 'retryAfterSeconds' => $entry['lockedUntil'] - time()];
+    }
+
+    return ['allowed' => true, 'retryAfterSeconds' => 0];
+}
+
+function record_failed_login(string $ip): void
+{
+    $fp = fopen(LOGIN_ATTEMPTS_PATH, 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) {
+        if ($fp) fclose($fp);
+        return;
+    }
+
+    $data = read_login_attempts_locked($fp);
+    $now = time();
+    $entry = $data[$ip] ?? ['count' => 0, 'lockedUntil' => 0, 'lastAttempt' => $now];
+
+    $entry['count']++;
+    $entry['lastAttempt'] = $now;
+    if ($entry['count'] >= LOGIN_MAX_ATTEMPTS) {
+        $entry['lockedUntil'] = $now + LOGIN_LOCKOUT_SECONDS;
+        $entry['count'] = 0;
+    }
+    $data[$ip] = $entry;
+
+    write_login_attempts_locked($fp, prune_login_attempts($data, $now));
+}
+
+function clear_login_attempts(string $ip): void
+{
+    $fp = fopen(LOGIN_ATTEMPTS_PATH, 'c+');
+    if (!$fp || !flock($fp, LOCK_EX)) {
+        if ($fp) fclose($fp);
+        return;
+    }
+
+    $data = read_login_attempts_locked($fp);
+    unset($data[$ip]);
+    write_login_attempts_locked($fp, $data);
+}
+
+function read_login_attempts(): array
+{
+    if (!file_exists(LOGIN_ATTEMPTS_PATH)) {
+        return [];
+    }
+    $raw = file_get_contents(LOGIN_ATTEMPTS_PATH);
+    $data = json_decode($raw, true);
+    return is_array($data) ? $data : [];
+}
+
+function read_login_attempts_locked($fp): array
+{
+    rewind($fp);
+    $raw = stream_get_contents($fp);
+    $data = json_decode((string) $raw, true);
+    return is_array($data) ? $data : [];
+}
+
+function write_login_attempts_locked($fp, array $data): void
+{
+    rewind($fp);
+    ftruncate($fp, 0);
+    fwrite($fp, json_encode($data));
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+}
+
+// Quita entradas de visitantes que no han fallado un login en 24h, para que
+// el archivo no crezca sin límite con el paso del tiempo.
+function prune_login_attempts(array $data, int $now): array
+{
+    return array_filter($data, fn($entry) => ($now - $entry['lastAttempt']) < 86400);
 }

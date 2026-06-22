@@ -21,7 +21,7 @@ requestAnimationFrame(rafLenis);
 // Sube este valor cada vez que subas cambios a secciones/*, js/widgets/* o
 // componentes/* al servidor — si no, los visitantes pueden quedarse viendo una
 // copia vieja cacheada por el navegador/hosting hasta que expire su caché.
-const ASSET_VERSION = '20260621d';
+const ASSET_VERSION = '20260622d';
 
 function withVersion(path) {
     if (!path || path.includes('?')) return path;
@@ -43,8 +43,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Remove preload class to enable transitions after initial DOM and components load
     // The preload class will be removed when the preloader hides
 
-    // 2. Setup simple router based on hash
-    window.addEventListener('hashchange', router);
+    // 2. Setup router based on History API (URLs limpias, ver navigateTo()/router() abajo)
+    redirectLegacyHashIfNeeded();
+    window.addEventListener('popstate', router);
+    document.addEventListener('click', handleInternalLinkClick);
 
     // Initial route check
     router();
@@ -74,7 +76,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 // El sitio solo usa cookies técnicas/funcionales (sin categorías que
                 // activar o desactivar por separado), así que "configurar" lleva a la
                 // explicación de qué cookies se usan en vez de abrir un modal vacío.
-                window.location.hash = '#/privacidad';
+                navigateTo('/privacidad');
             });
         }
     }
@@ -98,6 +100,8 @@ async function loadComponent(containerId, htmlPath, cssPath, jsPath) {
             container.innerHTML = html;
         } else {
             console.error(`Error loading HTML from ${htmlPath}:`, response.statusText);
+            showLoadError(container);
+            return;
         }
 
         // Load CSS if provided
@@ -111,7 +115,21 @@ async function loadComponent(containerId, htmlPath, cssPath, jsPath) {
         }
     } catch (error) {
         console.error(`Error loading component from ${htmlPath}:`, error);
+        showLoadError(container);
     }
+}
+
+// Si la red falla a medio camino (sin internet, hosting caído, etc.), mostramos
+// un mensaje en vez de dejar la sección/el sitio en blanco sin explicación.
+function showLoadError(container) {
+    container.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:center; min-height:50vh; padding:2rem; text-align:center; color:#999;">
+            <div>
+                <p style="font-size:1.1rem; margin-bottom:0.5rem;">No pudimos cargar esta sección.</p>
+                <p style="font-size:0.9rem;">Revisa tu conexión a internet e intenta de nuevo.</p>
+            </div>
+        </div>
+    `;
 }
 
 function loadCSS(href) {
@@ -163,22 +181,87 @@ function updatePageTitle(sectionName, projectId) {
     }
 }
 
-// Router map
-const routes = {
-    '': 'inicio', // default route
-    '#inicio': 'inicio',
-    '#proyectos': 'proyectos',
-    '#filosofia': 'filosofia',
-    '#contacto': 'contacto',
-    '#proyecto': 'proyecto',
-    '#/privacidad': 'privacidad',
-    '#/terminos': 'terminos'
+// Router map — URLs limpias vía History API (antes era #hash; ver
+// redirectLegacyHashIfNeeded() para los enlaces viejos que alguien tenga
+// guardados/compartidos). /proyecto/<id> se resuelve aparte, no está aquí.
+const STATIC_ROUTES = {
+    '/': 'inicio',
+    '/proyectos': 'proyectos',
+    '/filosofia': 'filosofia',
+    '/contacto': 'contacto',
+    '/privacidad': 'privacidad',
+    '/terminos': 'terminos'
 };
 
+// Navegación SPA: actualiza la URL sin recargar la página y dispara el router.
+// Lo usan los onclick inline (ej. tarjetas de proyecto) y el botón de cookies.
+function navigateTo(path) {
+    if (path !== window.location.pathname) {
+        history.pushState(null, '', path);
+    }
+    router();
+}
+
+// Convierte enlaces viejos basados en #hash (de antes de esta migración) a la
+// URL nueva correspondiente, por si alguien tiene uno guardado o compartido.
+function redirectLegacyHashIfNeeded() {
+    const hash = window.location.hash;
+    if (!hash) return;
+
+    let newPath = null;
+    if (hash.startsWith('#proyecto?id=')) {
+        newPath = '/proyecto/' + hash.slice('#proyecto?id='.length);
+    } else if (hash === '#/privacidad') {
+        newPath = '/privacidad';
+    } else if (hash === '#/terminos') {
+        newPath = '/terminos';
+    } else if (hash === '#/' || hash === '#inicio') {
+        newPath = '/';
+    } else if (hash === '#proyectos') {
+        newPath = '/proyectos';
+    } else if (hash === '#filosofia') {
+        newPath = '/filosofia';
+    } else if (hash === '#contacto') {
+        newPath = '/contacto';
+    }
+
+    if (newPath) {
+        history.replaceState(null, '', newPath);
+    }
+}
+
+// Intercepta clics en enlaces internos (href que empieza con "/") para que
+// naveguen vía SPA en vez de recargar la página. Enlaces externos, mailto:,
+// tel:, target="_blank" y clics con tecla modificadora (abrir en pestaña
+// nueva) se dejan pasar normal.
+function handleInternalLinkClick(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+    const link = e.target.closest('a');
+    if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+
+    const href = link.getAttribute('href');
+    if (!href || !href.startsWith('/')) return;
+
+    e.preventDefault();
+    navigateTo(href);
+}
+
 async function router() {
-    let hash = window.location.hash;
-    let basePath = hash.split('?')[0]; // Simple query string handling
-    let sectionName = routes[basePath] || 'inicio';
+    let pathname = window.location.pathname;
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+        pathname = pathname.slice(0, -1); // normaliza "/proyectos/" === "/proyectos"
+    }
+
+    let sectionName;
+    let projectId = null;
+
+    if (pathname.startsWith('/proyecto/')) {
+        sectionName = 'proyecto';
+        projectId = decodeURIComponent(pathname.slice('/proyecto/'.length));
+    } else {
+        sectionName = STATIC_ROUTES[pathname] || 'inicio';
+    }
 
     // Close menu if open when navigating
     const sideMenu = document.getElementById('side-menu');
@@ -224,17 +307,23 @@ async function router() {
 
     // Provide a small delay and fire an event to let the loaded section's JS initialize itself
     setTimeout(() => {
-        // Parse query string for project slug: #proyecto?id=byd-club -> 'byd-club'
-        const queryString = hash.includes('?') ? hash.split('?')[1] : '';
-        const params = new URLSearchParams(queryString);
-        const projectId = params.get('id') || null;
-
         updatePageTitle(sectionName, projectId);
+        updateCanonicalLink(pathname);
 
         window.dispatchEvent(new CustomEvent('section-loaded', {
             detail: { section: sectionName, projectId }
         }));
     }, 50);
+}
+
+function updateCanonicalLink(pathname) {
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+        link = document.createElement('link');
+        link.rel = 'canonical';
+        document.head.appendChild(link);
+    }
+    link.href = `https://voeuxmedia.com${pathname === '/' ? '' : pathname}`;
 }
 
 // Global helper for extracting Vimeo IDs

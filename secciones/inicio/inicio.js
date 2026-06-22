@@ -202,26 +202,41 @@
             nextContainer.classList.add("active");
             nextIframe.className = nextProject.isVertical ? 'video-vertical' : 'video-horizontal';
 
-            // Escuchar el inicio de reproducción y cargar el vídeo a través de la API
-            if (typeof Vimeo !== 'undefined' && !vimeoPlayers[nextIndex]) {
-                // Primera vez que se usa este slot: recién aquí creamos el reproductor
-                // (con autoplay, porque ya se va a mostrar), evitando el gasto de
-                // ancho de banda de tenerlo cargando en segundo plano desde el inicio.
-                vimeoPlayers[nextIndex] = new Vimeo.Player(nextIframe, {
-                    id: nextProject.vimeoId,
-                    background: true,
-                    muted: true,
-                    autoplay: true
-                });
+            // Escuchar el inicio de reproducción y cargar el vídeo
+            if (!vimeoPlayers[nextIndex]) {
+                // Primera vez que se usa este slot: asignamos el src directo al
+                // iframe (igual que el slot inicial, que ya viene así desde el
+                // HTML) en vez de crear el reproductor solo con opciones del SDK
+                // (`new Vimeo.Player(iframe, {id, background...})`). Esa forma
+                // "dinámica" puede ser bloqueada por extensiones de privacidad
+                // (ej. los Shields de Brave) que son más permisivas con un iframe
+                // que ya trae su src real desde el principio.
+                nextIframe.src = `https://player.vimeo.com/video/${nextProject.vimeoId}?background=1&autoplay=1&muted=1`;
                 playerCurrentIds[nextIndex] = nextProject.vimeoId;
-                attachPlayerHandlers(vimeoPlayers[nextIndex], nextIndex);
-                vimeoPlayers[nextIndex].on('play', () => {
-                    if (myToken !== currentVideoToken) return;
-                    nextPoster.style.opacity = '0';
-                    nextPoster.style.pointerEvents = 'none';
-                    bgVideoIndex = nextIndex;
-                });
-            } else if (typeof Vimeo !== 'undefined' && vimeoPlayers[nextIndex]) {
+
+                // Fallback de seguridad: si por lo que sea el SDK no llega a
+                // confirmar el 'play' (bloqueado, lento, etc.), de todos modos
+                // quitamos el poster para no dejar la marca congelada en la miniatura.
+                let playFallbackTimeout = setTimeout(() => {
+                    if (myToken === currentVideoToken) {
+                        nextPoster.style.opacity = '0';
+                        nextPoster.style.pointerEvents = 'none';
+                        bgVideoIndex = nextIndex;
+                    }
+                }, 4000);
+
+                if (typeof Vimeo !== 'undefined') {
+                    vimeoPlayers[nextIndex] = new Vimeo.Player(nextIframe);
+                    attachPlayerHandlers(vimeoPlayers[nextIndex], nextIndex);
+                    vimeoPlayers[nextIndex].on('play', () => {
+                        clearTimeout(playFallbackTimeout);
+                        if (myToken !== currentVideoToken) return;
+                        nextPoster.style.opacity = '0';
+                        nextPoster.style.pointerEvents = 'none';
+                        bgVideoIndex = nextIndex;
+                    });
+                }
+            } else {
                 const nextPlayer = vimeoPlayers[nextIndex];
 
                 let playFallbackTimeout = setTimeout(() => {
@@ -259,17 +274,6 @@
                     });
                     playerCurrentIds[nextIndex] = nextProject.vimeoId;
                 }
-            } else {
-                // Secuencia de respaldo seguro en caso de que Vimeo no esté cargado
-                nextIframe.src = `https://player.vimeo.com/video/${nextProject.vimeoId}?background=1&autoplay=1&muted=1`;
-                // Asumimos que funcionó y quitamos el poster a los pocos ms
-                setTimeout(() => {
-                    if (myToken === currentVideoToken) {
-                        nextPoster.style.opacity = '0';
-                        nextPoster.style.pointerEvents = 'none';
-                        bgVideoIndex = nextIndex;
-                    }
-                }, 1000);
             }
         }
 
