@@ -21,16 +21,16 @@ if (!empty($_SESSION['admin_logged_in'])) {
 }
 
 $error = '';
+$clientIp = get_client_ip();
 
-// Límite simple de intentos para frenar fuerza bruta básica.
-if (empty($_SESSION['login_attempts'])) {
-    $_SESSION['login_attempts'] = 0;
-    $_SESSION['login_locked_until'] = 0;
-}
-
+// Límite de intentos por IP, persistido en archivo — no se puede burlar
+// simplemente descartando la cookie de sesión entre intentos (ver
+// check_login_rate_limit() en includes/functions.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (time() < ($_SESSION['login_locked_until'] ?? 0)) {
-        $error = 'Demasiados intentos fallidos. Espera un minuto e intenta de nuevo.';
+    $rateLimit = check_login_rate_limit($clientIp);
+
+    if (!$rateLimit['allowed']) {
+        $error = 'Demasiados intentos fallidos. Espera ' . $rateLimit['retryAfterSeconds'] . ' segundos e intenta de nuevo.';
     } else {
         $auth = json_decode(file_get_contents(AUTH_FILE), true);
         $password = $_POST['password'] ?? '';
@@ -39,16 +39,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['admin_logged_in'] = true;
             $_SESSION['last_activity'] = time();
-            $_SESSION['login_attempts'] = 0;
+            clear_login_attempts($clientIp);
             header('Location: index.php');
             exit;
         }
 
-        $_SESSION['login_attempts']++;
-        if ($_SESSION['login_attempts'] >= 5) {
-            $_SESSION['login_locked_until'] = time() + 60;
-            $_SESSION['login_attempts'] = 0;
-        }
+        record_failed_login($clientIp);
         $error = 'Contraseña incorrecta.';
     }
 }

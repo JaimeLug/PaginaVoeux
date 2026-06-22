@@ -5,4 +5,6 @@ videos/
 env.php
 PaginaVoeux.zip
 admin/auth.json
+admin/login_attempts.json
+data/*.tmp
 .claude/

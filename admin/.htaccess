@@ -1,1 +1,17 @@
 Options -Indexes
+
+# CRÍTICO: auth.json contiene el hash de la contraseña del panel — sin esto,
+# cualquiera podría descargarlo visitando /admin/auth.json y atacar el hash
+# sin límite. login_attempts.json también se bloquea por la misma lógica
+# (no debería ser legible por nadie vía web, aunque su contenido es menos
+# sensible). PHP sigue leyendo ambos del disco normalmente.
+<FilesMatch "^(auth|login_attempts)\.json$">
+    Require all denied
+</FilesMatch>
+
+# Cabeceras de seguridad básicas para el panel
+<IfModule mod_headers.c>
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "no-referrer"
+</IfModule>

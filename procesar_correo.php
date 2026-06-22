@@ -33,6 +33,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+// ── Honeypot anti-spam ─────────────────────────────────────────────────────
+// Campo invisible para personas (ver secciones/contacto/contacto.html); si
+// llega lleno, casi siempre es un bot. Respondemos como si hubiera ido bien
+// para no delatar que detectamos el honeypot, pero no enviamos el correo.
+if (!empty($_POST['empresa_web'])) {
+    http_response_code(200);
+    echo json_encode(['status' => 'success', 'message' => '¡Mensaje enviado! Nos pondremos en contacto contigo pronto.']);
+    exit;
+}
+
 // ── Helpers de sanitización ───────────────────────────────────────────────
 function limpiar_texto(string $valor): string
 {

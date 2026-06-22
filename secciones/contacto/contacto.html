@@ -43,6 +43,18 @@
         <div class="contacto-form-wrapper">
             <form class="contacto-form" id="contacto-form" novalidate>
 
+                <!-- Honeypot anti-spam: invisible para personas, los bots de
+                     formularios suelen rellenar todos los campos que encuentran. -->
+                <div class="form-group form-honeypot" aria-hidden="true">
+                    <input
+                        type="text"
+                        id="form-empresa-web"
+                        name="empresa_web"
+                        tabindex="-1"
+                        autocomplete="off"
+                    >
+                </div>
+
                 <div class="form-group">
                     <input
                         type="text"
