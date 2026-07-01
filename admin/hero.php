@@ -3,24 +3,18 @@ require_once __DIR__ . '/includes/auth_check.php';
 
 $entries = load_home_hero();
 $token = csrf_token();
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hero de inicio — Voeux Media Admin</title>
-    <link rel="stylesheet" href="admin.css">
-</head>
-<body class="admin-page">
-    <header class="admin-header">
-        <h1>Voeux Media <span>· Panel</span></h1>
-        <a href="index.php" class="btn-secondary">&larr; Volver al listado</a>
-    </header>
 
-    <main class="admin-main">
-        <h2>Marcas en rotación del hero de inicio</h2>
-        <p class="field-hint">
+$pageTitle = 'Hero de inicio';
+$currentNav = 'hero';
+include __DIR__ . '/includes/layout_header.php';
+
+$activeTab = 'hero';
+include __DIR__ . '/includes/section_tabs.php';
+?>
+        <div class="admin-toolbar">
+            <h2>Marcas en rotación del hero de inicio</h2>
+        </div>
+        <p class="section-intro">
             Estas son las marcas/videos que rotan en la portada principal del sitio (la primera pantalla, con el video de fondo y el menú de marcas abajo).
             Puedes cambiar el texto, el video, la imagen, el enlace de "Ver proyecto", reordenarlas, agregar una nueva (por ejemplo para una rama nueva como Hotelería o Aviación) o quitar alguna — sin necesidad de que esté en el portafolio.
         </p>
@@ -57,6 +51,9 @@ $token = csrf_token();
                         <label>Enlace de "Ver proyecto"
                             <input type="text" name="entries[<?php echo $i; ?>][link]" value="<?php echo htmlspecialchars($entry['link'] ?? ''); ?>" placeholder="/proyecto/mi-proyecto">
                         </label>
+                        <label>Texto del botón
+                            <input type="text" name="entries[<?php echo $i; ?>][ctaText]" value="<?php echo htmlspecialchars($entry['ctaText'] ?? ''); ?>" placeholder="VER PROYECTO">
+                        </label>
                         <label class="field-checkbox">
                             <input type="checkbox" name="entries[<?php echo $i; ?>][isVertical]" value="1" <?php echo !empty($entry['isVertical']) ? 'checked' : ''; ?>>
                             Video vertical (formato reel, 9:16)
@@ -74,7 +71,7 @@ $token = csrf_token();
                         </div>
                         <div class="hero-image-field">
                             <span class="field-hint" style="margin:0 0 0.4rem;">Logo de la marca (opcional)</span>
-                            <div class="cover-preview hero-logo-preview-wrap" style="background:#fff;">
+                            <div class="cover-preview hero-logo-preview-wrap">
                                 <img class="hero-logo-preview" style="object-fit:contain;" src="../<?php echo htmlspecialchars($entry['brandLogo'] ?? ''); ?>" onerror="this.style.display='none';" alt="">
                             </div>
                             <input type="file" class="hero-logo-upload" accept="image/jpeg,image/png,image/webp">
@@ -94,7 +91,6 @@ $token = csrf_token();
                 <a href="index.php" class="btn-secondary">Cancelar</a>
             </div>
         </form>
-    </main>
 
     <script>
         window.HERO_ADMIN_CONFIG = {
@@ -102,6 +98,5 @@ $token = csrf_token();
             nextIndex: <?php echo count($entries); ?>
         };
     </script>
-    <script src="hero.js"></script>
-</body>
-</html>
+    <script src="hero.js?v=<?php echo ADMIN_ASSET_VERSION; ?>"></script>
+<?php include __DIR__ . '/includes/layout_footer.php'; ?>

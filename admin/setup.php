@@ -41,11 +41,11 @@ if (!$alreadyConfigured && $_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Configuración inicial — Voeux Media Admin</title>
-    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="admin.css?v=<?php echo ADMIN_ASSET_VERSION; ?>">
 </head>
 <body class="admin-auth-page">
     <div class="auth-box">
-        <h1>Voeux Media</h1>
+        <img class="auth-logo" src="../imagenes/LogoVoeux_blanco.png" alt="Voeux Media">
         <p class="auth-subtitle">Configuración inicial del panel</p>
 
         <?php if ($alreadyConfigured): ?>

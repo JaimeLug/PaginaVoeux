@@ -5,6 +5,10 @@ window.addEventListener('section-loaded', async (e) => {
     // Scroll to top on every project load
     window.scrollTo({ top: 0, behavior: 'instant' });
 
+    // Crear el lightbox en el DOM si aún no existe — sin esto, openLightbox()
+    // sale temprano (no encuentra #voeux-lightbox) y el clic en una foto no hace nada.
+    initLightbox();
+
     const projectId = e.detail.projectId;
 
     if (typeof PROJECTS_DATA === 'undefined') {
@@ -25,7 +29,24 @@ window.addEventListener('section-loaded', async (e) => {
     document.getElementById('project-brand').textContent = project.brand || '';
     document.getElementById('project-title').textContent = project.title || '';
     document.getElementById('spec-cliente').textContent = project.client || project.brand || '';
-    document.getElementById('spec-servicios').textContent = project.services || '';
+    // services se guarda como lista (ej. ["Fotografía", "Video"]) desde el panel,
+    // pero algunos proyectos viejos podían tenerlo como string "Fotografía, Video".
+    // Se muestran como viñetas para mejor lectura.
+    const serviciosEl = document.getElementById('spec-servicios');
+    serviciosEl.innerHTML = '';
+    const serviciosArr = Array.isArray(project.services)
+        ? project.services
+        : (project.services ? project.services.split(',').map(s => s.trim()).filter(Boolean) : []);
+    if (serviciosArr.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'spec-services-list';
+        serviciosArr.forEach(s => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            ul.appendChild(li);
+        });
+        serviciosEl.appendChild(ul);
+    }
     document.getElementById('spec-anio').textContent = project.year || '';
 
     // ── Description paragraphs ────────────────────────────────────────────────

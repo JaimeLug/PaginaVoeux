@@ -7,6 +7,7 @@ define('ADMIN_ROOT', dirname(__DIR__));
 define('SITE_ROOT', dirname(ADMIN_ROOT));
 define('PROJECTS_JSON_PATH', SITE_ROOT . '/data/projects.json');
 define('HOME_HERO_JSON_PATH', SITE_ROOT . '/data/home_hero.json');
+define('NOSOTROS_JSON_PATH', SITE_ROOT . '/data/nosotros.json');
 define('IMAGENES_PATH', SITE_ROOT . '/imagenes');
 define('THUMB_WIDTH', 800);
 define('THUMB_QUALITY', 78);
@@ -16,6 +17,10 @@ define('MAX_UPLOAD_BYTES', 25 * 1024 * 1024); // 25MB por archivo subido
 define('LOGIN_ATTEMPTS_PATH', ADMIN_ROOT . '/login_attempts.json');
 define('LOGIN_MAX_ATTEMPTS', 5);
 define('LOGIN_LOCKOUT_SECONDS', 60);
+
+// Sube este número al cambiar admin.css / admin.js / hero.js, para que el
+// navegador no siga mostrando una versión vieja cacheada tras subir cambios.
+define('ADMIN_ASSET_VERSION', '4');
 
 function load_json_file(string $path, array $default = []): array
 {
@@ -61,6 +66,23 @@ function load_home_hero(): array
 function save_home_hero(array $entries): bool
 {
     return save_json_file(HOME_HERO_JSON_PATH, array_values($entries));
+}
+
+function load_nosotros(): array
+{
+    return load_json_file(NOSOTROS_JSON_PATH, [
+        'manifestoHeadline' => '',
+        'manifestoParagraphs' => [],
+        'aboutLabel' => '',
+        'aboutParagraphs' => [],
+        'clientsTitle' => 'ALIADOS',
+        'clientLogos' => [],
+    ]);
+}
+
+function save_nosotros(array $data): bool
+{
+    return save_json_file(NOSOTROS_JSON_PATH, $data);
 }
 
 function slugify(string $text): string
@@ -300,6 +322,53 @@ function handle_hero_image_upload(array $file, string $slug, string $kind): arra
     }
 
     return ['path' => "imagenes/hero/{$slug}/logo.{$ext}"];
+}
+
+/**
+ * Sube un logo de aliado (sección "Nosotros") a imagenes/nosotros/. Se guarda
+ * tal cual (sin recomprimir) para preservar la transparencia de los PNG, con un
+ * nombre único basado en el original.
+ *
+ * @return array{path:string}|array{error:string}
+ */
+function handle_nosotros_logo_upload(array $file): array
+{
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return ['error' => 'Error al subir el archivo (código ' . ($file['error'] ?? '?') . ').'];
+    }
+    if ($file['size'] > MAX_UPLOAD_BYTES) {
+        return ['error' => 'El archivo supera el límite de ' . (MAX_UPLOAD_BYTES / 1024 / 1024) . 'MB.'];
+    }
+
+    $allowedMime = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = finfo_file($finfo, $file['tmp_name']);
+    finfo_close($finfo);
+
+    if (!isset($allowedMime[$mime])) {
+        return ['error' => 'Tipo de archivo no permitido. Usa JPG, PNG o WEBP.'];
+    }
+
+    $targetDir = IMAGENES_PATH . '/nosotros';
+    if (!is_dir($targetDir) && !mkdir($targetDir, 0755, true)) {
+        return ['error' => 'No se pudo crear la carpeta de logos.'];
+    }
+
+    $ext = $allowedMime[$mime];
+    $baseName = slugify(pathinfo($file['name'], PATHINFO_FILENAME));
+    $fileName = $baseName . '.' . $ext;
+    $counter = 1;
+    while (file_exists($targetDir . '/' . $fileName)) {
+        $fileName = $baseName . '-' . $counter . '.' . $ext;
+        $counter++;
+    }
+
+    $destPath = $targetDir . '/' . $fileName;
+    if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+        return ['error' => 'No se pudo guardar el archivo en el servidor.'];
+    }
+
+    return ['path' => "imagenes/nosotros/{$fileName}"];
 }
 
 /**

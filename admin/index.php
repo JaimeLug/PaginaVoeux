@@ -4,46 +4,40 @@ require_once __DIR__ . '/includes/auth_check.php';
 $projects = load_projects();
 uasort($projects, fn($a, $b) => ($a['order'] ?? 99) <=> ($b['order'] ?? 99));
 $token = csrf_token();
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel — Voeux Media</title>
-    <link rel="stylesheet" href="admin.css">
-</head>
-<body class="admin-page">
-    <header class="admin-header">
-        <h1>Voeux Media <span>· Panel</span></h1>
-        <a href="logout.php" class="btn-secondary">Cerrar sesión</a>
-    </header>
 
-    <main class="admin-main">
+$pageTitle = 'Proyectos';
+$currentNav = 'proyectos';
+include __DIR__ . '/includes/layout_header.php';
+
+$activeTab = 'proyectos';
+include __DIR__ . '/includes/section_tabs.php';
+?>
         <div class="admin-toolbar">
-            <h2>Proyectos (<?php echo count($projects); ?>)</h2>
-            <div style="display:flex; gap:0.6rem;">
-                <a href="hero.php" class="btn-secondary">Marcas del hero de inicio</a>
+            <h2>Proyectos</h2>
+            <div class="admin-toolbar__actions">
                 <a href="edit.php?new=1" class="btn-primary">+ Nuevo proyecto</a>
             </div>
         </div>
 
-        <div class="project-list">
+        <p class="photo-grid-hint">Arrastra los proyectos para cambiar el orden en que aparecen en el sitio.</p>
+
+        <div class="project-list" id="project-list">
             <?php foreach ($projects as $id => $p): ?>
-                <div class="project-row">
+                <div class="project-row" draggable="true" data-id="<?php echo htmlspecialchars($id); ?>">
+                    <span class="project-row__handle" title="Arrastrar para reordenar">⠿</span>
                     <div class="project-row__thumb">
                         <?php
                         $slug = $p['mediaSlug'] ?? $id;
                         $thumbCandidate = "../imagenes/{$slug}/thumbs/portada.jpg";
                         $fallback = "../imagenes/{$slug}/portada.jpg";
                         ?>
-                        <img src="<?php echo htmlspecialchars($thumbCandidate); ?>"
+                        <img src="<?php echo htmlspecialchars($thumbCandidate); ?>" draggable="false"
                              onerror="this.onerror=null;this.src='<?php echo htmlspecialchars($fallback); ?>';this.onerror=function(){this.style.display='none';};"
                              alt="">
                     </div>
                     <div class="project-row__info">
                         <strong><?php echo htmlspecialchars($p['title'] ?? $id); ?></strong>
-                        <span><?php echo htmlspecialchars($p['brand'] ?? ''); ?> · orden <?php echo htmlspecialchars((string) ($p['order'] ?? '—')); ?></span>
+                        <span><?php echo htmlspecialchars($p['brand'] ?? ''); ?></span>
                     </div>
                     <div class="project-row__actions">
                         <a href="edit.php?id=<?php echo urlencode($id); ?>" class="btn-secondary">Editar</a>
@@ -56,6 +50,10 @@ $token = csrf_token();
                 </div>
             <?php endforeach; ?>
         </div>
-    </main>
-</body>
-</html>
+        <span id="reorder-status" class="upload-status"></span>
+
+    <script>
+        window.ADMIN_PROJECTS = { csrfToken: <?php echo json_encode($token); ?> };
+    </script>
+    <script src="admin-projects.js?v=<?php echo ADMIN_ASSET_VERSION; ?>"></script>
+<?php include __DIR__ . '/includes/layout_footer.php'; ?>

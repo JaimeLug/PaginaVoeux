@@ -101,7 +101,9 @@
     margin: 0;
 }
 
-.specs-list li {
+/* Hijos directos: las filas CLIENTE / SERVICIOS / AÑO. Usamos ">" para no
+   afectar las viñetas de servicios (que son <li> anidadas dentro de SERVICIOS). */
+.specs-list > li {
     padding: 20px 0;
     border-bottom: 1px solid #333;
     color: #ffffff;
@@ -109,7 +111,7 @@
     font-family: var(--font-primary, 'Outfit');
 }
 
-.specs-list li:first-child {
+.specs-list > li:first-child {
     padding-top: 0;
 }
 
@@ -119,6 +121,35 @@
     display: block;
     margin-bottom: 5px;
     letter-spacing: 1px;
+}
+
+/* Servicios como viñetas para mejor lectura */
+.spec-services-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.spec-services-list li {
+    position: relative;
+    padding-left: 18px;
+    color: #ffffff;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.spec-services-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-color, #d3d800);
 }
 
 /* ── Gallery Section ────────────────────────────────────────────────────── */
@@ -196,6 +227,48 @@
     text-align: center;
     padding: 60px;
     grid-column: 1 / -1;
+}
+
+/* ── Galería masonry (estilo Pinterest) ──────────────────────────────────── */
+/* Usamos columnas CSS: cada foto conserva su proporción natural y fluye en
+   columnas (como Pinterest). El número de columnas se adapta al ancho. */
+.photo-grid-widget {
+    padding: 2rem 0;
+}
+
+.masonry-gallery {
+    column-count: 3;
+    column-gap: 12px;
+}
+
+.masonry-item {
+    break-inside: avoid;       /* evita que una foto se parta entre dos columnas */
+    margin-bottom: 12px;
+    overflow: hidden;
+    border-radius: 4px;
+    cursor: pointer;
+    background-color: #111;
+    position: relative;
+}
+
+.masonry-item img {
+    width: 100%;
+    height: auto;              /* clave: respeta la proporción real de la foto */
+    display: block;
+    transition: transform 0.5s ease, filter 0.3s ease;
+}
+
+.masonry-item:hover img {
+    transform: scale(1.04);
+    filter: brightness(1.05);
+}
+
+@media (max-width: 900px) {
+    .masonry-gallery { column-count: 2; }
+}
+
+@media (max-width: 560px) {
+    .masonry-gallery { column-count: 1; }
 }
 
 /* ── Lightbox ────────────────────────────────────────────────────────────── */

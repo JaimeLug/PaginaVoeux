@@ -59,7 +59,10 @@
             setTimeout(() => {
                 if (token !== undefined && token !== currentVideoToken) return;
 
-                if (ctaLinkEl) ctaLinkEl.href = proj.link || "#";
+                if (ctaLinkEl) {
+                    ctaLinkEl.href = proj.link || "#";
+                    ctaLinkEl.textContent = proj.ctaText || "VER PROYECTO";
+                }
 
                 if (proj.brandLogo && proj.brandLogo !== "") {
                     brandLogoEl.style.display = "block";
@@ -159,6 +162,7 @@
 
             if (ctaLinkEl) {
                 ctaLinkEl.href = initialProj.link || "#";
+                ctaLinkEl.textContent = initialProj.ctaText || "VER PROYECTO";
             }
         }
 

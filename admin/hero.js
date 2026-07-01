@@ -114,6 +114,9 @@
                     <label>Enlace de "Ver proyecto"
                         <input type="text" name="entries[${index}][link]" value="" placeholder="/proyecto/mi-proyecto">
                     </label>
+                    <label>Texto del botón
+                        <input type="text" name="entries[${index}][ctaText]" value="" placeholder="VER PROYECTO">
+                    </label>
                     <label class="field-checkbox">
                         <input type="checkbox" name="entries[${index}][isVertical]" value="1">
                         Video vertical (formato reel, 9:16)
@@ -131,7 +134,7 @@
                     </div>
                     <div class="hero-image-field">
                         <span class="field-hint" style="margin:0 0 0.4rem;">Logo de la marca (opcional)</span>
-                        <div class="cover-preview hero-logo-preview-wrap" style="background:#fff;">
+                        <div class="cover-preview hero-logo-preview-wrap">
                             <img class="hero-logo-preview" style="object-fit:contain;display:none;" src="" alt="">
                         </div>
                         <input type="file" class="hero-logo-upload" accept="image/jpeg,image/png,image/webp">
