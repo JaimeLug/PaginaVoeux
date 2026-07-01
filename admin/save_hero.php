@@ -28,6 +28,7 @@ foreach ($rawEntries as $raw) {
         'heroPoster' => trim($raw['heroPoster'] ?? ''),
         'brandLogo' => trim($raw['brandLogo'] ?? ''),
         'link' => trim($raw['link'] ?? ''),
+        'ctaText' => trim($raw['ctaText'] ?? ''),
         'isVertical' => !empty($raw['isVertical']),
     ];
 }

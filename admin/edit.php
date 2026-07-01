@@ -8,7 +8,7 @@ $id = $_GET['id'] ?? '';
 if ($isNew) {
     $project = [
         'id' => '', 'order' => count($projects) + 1, 'brand' => '', 'client' => '',
-        'services' => '', 'year' => '', 'title' => '', 'gridSpan' => null,
+        'services' => [], 'year' => '', 'title' => '', 'gridSpan' => null,
         'coverPositionY' => '', 'description' => [], 'highlight' => null,
         'heroVimeoId' => '', 'mediaSlug' => '', 'brandLogo' => '', 'content_blocks' => [],
     ];
@@ -23,29 +23,28 @@ if ($isNew) {
 $token = csrf_token();
 $slug = $project['mediaSlug'] ?? $id;
 $descriptionText = implode("\n", $project['description'] ?? []);
-?>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $isNew ? 'Nuevo proyecto' : htmlspecialchars($project['title'] ?? $id); ?> — Voeux Media Admin</title>
-    <link rel="stylesheet" href="admin.css">
-</head>
-<body class="admin-page">
-    <header class="admin-header">
-        <h1>Voeux Media <span>· Panel</span></h1>
-        <a href="index.php" class="btn-secondary">&larr; Volver al listado</a>
-    </header>
 
-    <main class="admin-main">
-        <form id="project-form" method="POST" action="save.php" autocomplete="off">
+// services solía guardarse como un string "Foto, Video, ..." — lo normalizamos
+// a lista por si algún proyecto viejo no se ha vuelto a guardar todavía.
+$servicesList = $project['services'] ?? [];
+if (is_string($servicesList)) {
+    $servicesList = array_values(array_filter(array_map('trim', explode(',', $servicesList)), fn($s) => $s !== ''));
+}
+
+$pageTitle = $isNew ? 'Nuevo proyecto' : 'Editar proyecto';
+$currentNav = 'proyectos';
+include __DIR__ . '/includes/layout_header.php';
+?>
+        <div class="admin-toolbar">
+            <h2><?php echo $isNew ? 'Nuevo proyecto' : 'Editar: ' . htmlspecialchars($project['title'] ?? $id); ?></h2>
+            <a href="index.php" class="btn-secondary">&larr; Volver al listado</a>
+        </div>
+
+        <form id="project-form" class="admin-card" method="POST" action="save.php" autocomplete="off">
             <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($token); ?>">
             <input type="hidden" name="is_new" value="<?php echo $isNew ? '1' : '0'; ?>">
             <input type="hidden" name="original_id" value="<?php echo htmlspecialchars($id); ?>">
             <input type="hidden" name="content_blocks_json" id="content_blocks_json">
-
-            <h2><?php echo $isNew ? 'Nuevo proyecto' : 'Editar: ' . htmlspecialchars($project['title'] ?? $id); ?></h2>
 
             <div class="field-grid">
                 <?php if ($isNew): ?>
@@ -66,10 +65,6 @@ $descriptionText = implode("\n", $project['description'] ?? []);
                     <input type="text" name="client" value="<?php echo htmlspecialchars($project['client'] ?? ''); ?>">
                 </label>
 
-                <label>Servicios
-                    <input type="text" name="services" value="<?php echo htmlspecialchars($project['services'] ?? ''); ?>" placeholder="Fotografía, Video...">
-                </label>
-
                 <label>Año
                     <input type="text" name="year" value="<?php echo htmlspecialchars($project['year'] ?? ''); ?>">
                 </label>
@@ -87,9 +82,23 @@ $descriptionText = implode("\n", $project['description'] ?? []);
                     <input type="text" name="highlight" value="<?php echo htmlspecialchars($project['highlight'] ?? ''); ?>">
                 </label>
 
-                <label>Encuadre vertical de la portada (opcional, ej. <code>40%</code>, <code>top</code>, <code>center</code>)
-                    <input type="text" name="coverPositionY" value="<?php echo htmlspecialchars($project['coverPositionY'] ?? ''); ?>">
+                <label>Encuadre vertical de la portada (opcional)
+                    <input type="text" name="coverPositionY" value="<?php echo htmlspecialchars($project['coverPositionY'] ?? ''); ?>" placeholder="ej. top, center, bottom, 30%...">
+                    <span class="field-sub-hint">Controla qué parte de la foto se ve cuando se recorta (en las tarjetas del listado y arriba de la página del proyecto). Si lo importante de la foto está arriba, escribe <code>top</code> o un número bajo como <code>20%</code>. Si está abajo, usa <code>bottom</code> o un número alto como <code>80%</code>. Si está al centro, déjalo vacío o pon <code>center</code>.</span>
                 </label>
+            </div>
+
+            <div class="field-full">
+                <label style="margin-bottom:0.5rem;">Servicios (se muestran como lista, ej. "Fotografía", "Video", "Drone")</label>
+                <div id="services-list">
+                    <?php foreach ($servicesList as $i => $service): ?>
+                        <div class="services-row">
+                            <input type="text" name="services[]" value="<?php echo htmlspecialchars($service); ?>">
+                            <button type="button" class="services-remove" title="Quitar">✕</button>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <button type="button" id="services-add" class="btn-secondary">+ Agregar servicio</button>
             </div>
 
             <label class="field-full">Descripción (un párrafo por línea)
@@ -141,7 +150,6 @@ $descriptionText = implode("\n", $project['description'] ?? []);
                 <a href="index.php" class="btn-secondary">Cancelar</a>
             </div>
         </form>
-    </main>
 
     <script id="blocks-data" type="application/json"><?php echo json_encode($project['content_blocks'] ?? [], JSON_UNESCAPED_UNICODE); ?></script>
     <script>
@@ -151,6 +159,5 @@ $descriptionText = implode("\n", $project['description'] ?? []);
             isNew: <?php echo $isNew ? 'true' : 'false'; ?>
         };
     </script>
-    <script src="admin.js"></script>
-</body>
-</html>
+    <script src="admin.js?v=<?php echo ADMIN_ASSET_VERSION; ?>"></script>
+<?php include __DIR__ . '/includes/layout_footer.php'; ?>

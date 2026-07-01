@@ -4,14 +4,14 @@
 }
 .vr-carousel-container {
     width: 100%;
-    margin: 4rem 0 6rem;
+    margin: 0.5rem 0 4rem;
     overflow: visible;
     /* CRÍTICO: Permite que las tarjetas laterales se salgan de la caja sin cortarse */
     position: relative;
     /* La perspectiva desde el punto focal del usuario */
     perspective: 1000px;
     font-family: 'Outfit', sans-serif;
-    padding: 3rem 0;
+    padding: 1rem 0;
 }
 
 .vr-carousel-title {
@@ -27,8 +27,9 @@
 .vr-carousel-scene {
     position: relative;
     width: 100vw;
-    height: 600px;
-    /* Altura suficiente para contener las tarjetas 9:16 */
+    height: 520px;
+    /* Ajustada a la altura real de la tarjeta escalada (≈484px) para no dejar
+       un hueco vertical grande arriba/abajo. */
     /* Preserva 3D para hijas */
     transform-style: preserve-3d;
 
@@ -123,7 +124,7 @@
     }
 
     .vr-carousel-scene {
-        height: 500px;
+        height: 420px;
     }
 }
 

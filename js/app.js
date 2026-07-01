@@ -21,7 +21,7 @@ requestAnimationFrame(rafLenis);
 // Sube este valor cada vez que subas cambios a secciones/*, js/widgets/* o
 // componentes/* al servidor — si no, los visitantes pueden quedarse viendo una
 // copia vieja cacheada por el navegador/hosting hasta que expire su caché.
-const ASSET_VERSION = '20260622d';
+const ASSET_VERSION = '20260622j';
 
 function withVersion(path) {
     if (!path || path.includes('?')) return path;
@@ -167,7 +167,7 @@ function loadJS(src) {
 const SECTION_TITLES = {
     inicio: 'Voeux Media — Fotografía y Video',
     proyectos: 'Portafolio — Voeux Media',
-    filosofia: 'Filosofía — Voeux Media',
+    nosotros: 'Nosotros — Voeux Media',
     contacto: 'Contacto — Voeux Media',
     privacidad: 'Aviso de Privacidad — Voeux Media',
     terminos: 'Términos y Condiciones — Voeux Media'
@@ -187,7 +187,8 @@ function updatePageTitle(sectionName, projectId) {
 const STATIC_ROUTES = {
     '/': 'inicio',
     '/proyectos': 'proyectos',
-    '/filosofia': 'filosofia',
+    '/nosotros': 'nosotros',
+    '/filosofia': 'nosotros', // ruta vieja (antes "Filosofía") → sirve "Nosotros"
     '/contacto': 'contacto',
     '/privacidad': 'privacidad',
     '/terminos': 'terminos'
@@ -220,7 +221,7 @@ function redirectLegacyHashIfNeeded() {
     } else if (hash === '#proyectos') {
         newPath = '/proyectos';
     } else if (hash === '#filosofia') {
-        newPath = '/filosofia';
+        newPath = '/nosotros';
     } else if (hash === '#contacto') {
         newPath = '/contacto';
     }
@@ -251,6 +252,14 @@ async function router() {
     let pathname = window.location.pathname;
     if (pathname.length > 1 && pathname.endsWith('/')) {
         pathname = pathname.slice(0, -1); // normaliza "/proyectos/" === "/proyectos"
+    }
+
+    // La sección "Filosofía" se renombró a "Nosotros": corregimos la URL vieja
+    // para que la barra de direcciones muestre /nosotros (el contenido ya se
+    // sirve igual desde STATIC_ROUTES, esto solo limpia la URL).
+    if (pathname === '/filosofia') {
+        history.replaceState(null, '', '/nosotros');
+        pathname = '/nosotros';
     }
 
     let sectionName;

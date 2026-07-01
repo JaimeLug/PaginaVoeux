@@ -52,8 +52,8 @@ if ($client !== '') {
     $project['client'] = $client;
 }
 
-$services = trim($_POST['services'] ?? '');
-if ($services !== '') {
+$services = array_values(array_filter(array_map('trim', $_POST['services'] ?? []), fn($s) => $s !== ''));
+if (!empty($services)) {
     $project['services'] = $services;
 }
 

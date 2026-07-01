@@ -129,12 +129,49 @@
     function renderPhotoGridBody(block, blockIndex) {
         const wrap = document.createElement('div');
 
+        if ((block.images || []).length > 1) {
+            const hint = document.createElement('p');
+            hint.className = 'photo-grid-hint';
+            hint.textContent = 'Arrastra las fotos para cambiar su orden — así es como aparecerán en la galería del proyecto.';
+            wrap.appendChild(hint);
+        }
+
         const grid = document.createElement('div');
         grid.className = 'photo-grid-editor';
+
+        // Reordena block.images y vuelve a renderizar.
+        function moveImage(from, to) {
+            if (from === to || from < 0 || to < 0) return;
+            const moved = block.images.splice(from, 1)[0];
+            block.images.splice(to, 0, moved);
+            syncHiddenInput();
+            renderBlocks();
+        }
 
         (block.images || []).forEach((imgPath, imgIndex) => {
             const tile = document.createElement('div');
             tile.className = 'photo-tile';
+            tile.draggable = true;
+
+            // ── Arrastrar para reordenar (HTML5 drag & drop nativo) ──
+            tile.addEventListener('dragstart', (e) => {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(imgIndex));
+                tile.classList.add('dragging');
+            });
+            tile.addEventListener('dragend', () => tile.classList.remove('dragging'));
+            tile.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                tile.classList.add('drag-over');
+            });
+            tile.addEventListener('dragleave', () => tile.classList.remove('drag-over'));
+            tile.addEventListener('drop', (e) => {
+                e.preventDefault();
+                tile.classList.remove('drag-over');
+                const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+                if (!Number.isNaN(from)) moveImage(from, imgIndex);
+            });
 
             // Las rutas guardadas (ej. "imagenes/xaak/foto.jpg") son relativas a la
             // raíz del sitio, pero esta página vive en /admin/, un nivel más abajo.
@@ -307,6 +344,39 @@
         form.addEventListener('submit', () => {
             syncHiddenInput();
         });
+    }
+
+    // ── Lista de servicios (proyecto) ───────────────────────────────────────
+    const servicesList = document.getElementById('services-list');
+    const servicesAddBtn = document.getElementById('services-add');
+
+    function addServiceRow(value) {
+        const row = document.createElement('div');
+        row.className = 'services-row';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.name = 'services[]';
+        input.value = value || '';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'services-remove';
+        removeBtn.title = 'Quitar';
+        removeBtn.textContent = '✕';
+        removeBtn.onclick = () => row.remove();
+
+        row.appendChild(input);
+        row.appendChild(removeBtn);
+        servicesList.appendChild(row);
+        input.focus();
+    }
+
+    if (servicesList && servicesAddBtn) {
+        servicesList.querySelectorAll('.services-remove').forEach(btn => {
+            btn.onclick = () => btn.closest('.services-row').remove();
+        });
+        servicesAddBtn.addEventListener('click', () => addServiceRow(''));
     }
 
     renderBlocks();

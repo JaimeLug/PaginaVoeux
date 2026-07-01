@@ -1,8 +1,11 @@
 // js/widgets/PhotoGridWidget.js
+// Galería estilo Pinterest (masonry): las fotos se muestran en su proporción
+// natural (horizontal, vertical o cuadrada) y se acomodan en columnas. El
+// estilo vive en secciones/proyecto/proyecto.css (.masonry-gallery / .masonry-item).
 window.PhotoGridWidget = function (data) {
     if (!data || !data.images || data.images.length === 0) return '';
 
-    const gridHtml = data.images.map(imgSrc => {
+    const itemsHtml = data.images.map(imgSrc => {
         // Asume path de formato: "imagenes/<slug>/foto.jpg"
         // Construimos el path para thumbs: "imagenes/<slug>/thumbs/foto.jpg"
         const parts = imgSrc.split('/');
@@ -12,17 +15,20 @@ window.PhotoGridWidget = function (data) {
             thumbSrc = [...parts, 'thumbs', fileName].join('/');
         }
 
+        // Escapamos comillas en la ruta para no romper el onclick inline.
+        const safeFull = imgSrc.replace(/'/g, "\\'");
+
         return `
-            <div class="grid-item" style="overflow: hidden; aspect-ratio: 1/1; cursor: pointer;" onclick="openLightbox('${imgSrc}', 'image')">
-                <img src="${thumbSrc}" onerror="this.onerror=null; this.src='${imgSrc}';" alt="Project Image" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy">
+            <div class="masonry-item" onclick="openLightbox('${safeFull}', 'image')">
+                <img src="${thumbSrc}" onerror="this.onerror=null; this.src='${imgSrc}';" alt="Foto del proyecto" loading="lazy">
             </div>
         `;
     }).join('');
 
     return `
-        <div class="widget photo-grid-widget" style="padding: 2rem 0;">
-            <div class="grid-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
-                ${gridHtml}
+        <div class="widget photo-grid-widget">
+            <div class="masonry-gallery">
+                ${itemsHtml}
             </div>
         </div>
     `;

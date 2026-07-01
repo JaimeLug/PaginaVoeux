@@ -27,6 +27,10 @@ Desde ahí puedes:
   si quieres mostrar una rama distinta como Hotelería, Aviación o
   Automotriz) o quitar alguna — no tiene que estar en el portafolio para
   poder mostrarse ahí.
+- Editar la página "Nosotros" (antes "Filosofía") — sección "Nosotros" en el
+  menú del panel. Puedes cambiar el titular y los párrafos del manifiesto, el
+  texto de "Qué es Voeux", y subir/quitar/reordenar los logos de aliados que
+  aparecen en el carrusel (arrastrándolos).
 
 Todo lo que cambies ahí se refleja en la página al instante.
 
@@ -52,7 +56,7 @@ Cada proyecto es un bloque de texto que contiene diferentes "campos" u opciones.
     order: 1,                 <-- Define en qué lugar aparece (1, 2, 3...)
     brand: 'Nombre de Marca', <-- La marca del proyecto
     client: 'Nombre Cliente', <-- El cliente
-    services: 'Fotografía',   <-- Los servicios que realizaste
+    services: ['Fotografía', 'Video'], <-- Los servicios que realizaste (una lista, uno por comilla)
     year: '2025',             <-- Año del proyecto
     title: 'TÍTULO DEL PROYECTO',
     gridSpan: 2,              <-- (Opcional) Ponle 2 si quieres que la miniatura sea el doble de grande

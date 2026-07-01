@@ -4,7 +4,14 @@
         "order": 1,
         "brand": "Ool wellness for",
         "client": "Ool Wellness For All",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL, GESTIÓN DE REDES SOCIALES, VUELO DE DRONE, REDACCIÓN DE COPYS",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL",
+            "GESTIÓN DE REDES SOCIALES",
+            "VUELO DE DRONE",
+            "REDACCIÓN DE COPYS"
+        ],
         "year": "2025",
         "title": "RETREAT OOL WELLNESS",
         "gridSpan": 2,
@@ -18,7 +25,15 @@
         "content_blocks": [
             {
                 "type": "vertical-video-carousel",
-                "videos": ["1171853513", "1171853478", "1171853297", "1171853546", "1171852659", "1171852676", "1171852612"]
+                "videos": [
+                    "1171853513",
+                    "1171853478",
+                    "1171853297",
+                    "1171853546",
+                    "1171852659",
+                    "1171852676",
+                    "1171852612"
+                ]
             },
             {
                 "type": "photo-grid",
@@ -42,7 +57,10 @@
         "order": 2,
         "brand": "Red Bull",
         "client": "Red Bull CDMX y Red Bull Península",
-        "services": "Fotografía, Video",
+        "services": [
+            "Fotografía",
+            "Video"
+        ],
         "year": "2025-2026",
         "title": "RUTAS",
         "description": [
@@ -68,7 +86,11 @@
         "order": 3,
         "brand": "Tolka",
         "client": "Tolka",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL"
+        ],
         "year": "2026",
         "title": "CÍRCULO DORADO",
         "description": [
@@ -96,7 +118,11 @@
         "order": 4,
         "brand": "Tolka",
         "client": "Tolka",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL"
+        ],
         "year": "2025",
         "title": "AT&T",
         "gridSpan": 2,
@@ -114,7 +140,11 @@
         "order": 5,
         "brand": "Tolka",
         "client": "Tolka",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL"
+        ],
         "year": "2025",
         "title": "MULTIMEDIOS",
         "description": [
@@ -137,7 +167,12 @@
         "order": 6,
         "brand": "Power&Flow",
         "client": "Power&Flow",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL, VUELO DE DRONE",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL",
+            "VUELO DE DRONE"
+        ],
         "year": "2025",
         "title": "THE COLLECTIVE",
         "description": [
@@ -154,7 +189,12 @@
         "order": 7,
         "brand": "BYD",
         "client": "BYD",
-        "services": "FOTOGRAFÍA, VIDEO, EDICIÓN EN TIEMPO REAL, VUELO DE DRONE",
+        "services": [
+            "FOTOGRAFÍA",
+            "VIDEO",
+            "EDICIÓN EN TIEMPO REAL",
+            "VUELO DE DRONE"
+        ],
         "year": "2025",
         "title": "BYD CLUB",
         "description": [
@@ -183,7 +223,10 @@
         "order": 8,
         "brand": "Xcaret",
         "client": "Hotel Xcaret Arte",
-        "services": "Fotografía, Video",
+        "services": [
+            "Fotografía",
+            "Video"
+        ],
         "year": "2026",
         "coverPositionY": "40%",
         "title": "REAPERTURA",
@@ -199,7 +242,9 @@
         "content_blocks": [
             {
                 "type": "vertical-video-carousel",
-                "videos": ["1170836491"]
+                "videos": [
+                    "1170836491"
+                ]
             },
             {
                 "type": "photo-grid",
@@ -232,10 +277,15 @@
         "mediaSlug": "xcaret_xtar",
         "brandLogo": "imagenes/Logo_Xcaret_Xtar.png",
         "content_blocks": [
-            { "type": "horizontal-video", "vimeoId": "1170429174" },
+            {
+                "type": "horizontal-video",
+                "vimeoId": "1170429174"
+            },
             {
                 "type": "photo-grid",
-                "images": ["imagenes/xcaret_xtar/poster.png"]
+                "images": [
+                    "imagenes/xcaret_xtar/poster.png"
+                ]
             }
         ]
     },
@@ -255,10 +305,15 @@
         "mediaSlug": "xcaret_lealtad",
         "brandLogo": "imagenes/Logo_Xcaret.png",
         "content_blocks": [
-            { "type": "horizontal-video", "vimeoId": "1170429044" },
+            {
+                "type": "horizontal-video",
+                "vimeoId": "1170429044"
+            },
             {
                 "type": "photo-grid",
-                "images": ["imagenes/xcaret_lealtad/poster.png"]
+                "images": [
+                    "imagenes/xcaret_lealtad/poster.png"
+                ]
             }
         ]
     },
@@ -277,14 +332,21 @@
         "mediaSlug": "power_mas_flow",
         "brandLogo": "imagenes/Logo__Power.png",
         "content_blocks": [
-            { "type": "horizontal-video", "vimeoId": "1170428872" },
+            {
+                "type": "horizontal-video",
+                "vimeoId": "1170428872"
+            },
             {
                 "type": "vertical-video-carousel",
-                "videos": ["1170845935"]
+                "videos": [
+                    "1170845935"
+                ]
             },
             {
                 "type": "photo-grid",
-                "images": ["imagenes/power_mas_flow/poster.png"]
+                "images": [
+                    "imagenes/power_mas_flow/poster.png"
+                ]
             }
         ]
     }
